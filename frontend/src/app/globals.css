@@ -1,0 +1,494 @@
+@import "tailwindcss";
+
+/*
+ * Market Pulse design system.
+ *
+ * One token layer, two themes. Every colour in the product resolves to a
+ * variable declared here, so a component never hard-codes a hex value and
+ * dark mode is a redefinition rather than a second set of components.
+ *
+ * Light is paper: a warm near-white plane, white surfaces, one hairline.
+ * Dark is ink: a cool near-black plane, lifted surfaces, the same hairline
+ * logic inverted. Both carry the same semantic names, so `--color-ink` is
+ * "the colour text is" in either theme, not "black".
+ *
+ * The eight series colours are the validated categorical palette from the
+ * data-viz reference, in its published order. That order is the
+ * colour-blindness safety mechanism, not decoration: slots are assigned in
+ * sequence and never cycled. The dark-theme values are the same hues lifted
+ * for contrast against a dark plane, keeping the same order.
+ */
+
+@theme {
+  --font-sans:
+    var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-mono: var(--font-mono-jb), ui-monospace, "SFMono-Regular", monospace;
+
+  /* --- Surfaces and ink ------------------------------------------------- */
+  /* canvas: the page. surface: cards. raised: menus, popovers, sticky bars. */
+  --color-canvas: #faf9f7;
+  --color-surface: #ffffff;
+  --color-raised: #ffffff;
+  --color-sunken: #f4f3f0;
+  --color-ink: #0b0b0b;
+  --color-ink-soft: #52514e;
+  /* 4.99:1 on canvas — captions are small text and have to clear AA. */
+  --color-ink-muted: #6e6c66;
+  --color-axis: #898781;
+  --color-hairline: #e6e5e0;
+  --color-hairline-strong: #d8d7d1;
+  --color-grid: #eeede8;
+
+  /* --- Accent ----------------------------------------------------------- */
+  --color-accent: #2a78d6;
+  --color-accent-strong: #1c5cab;
+  --color-accent-ink: #1c5cab;
+  --color-accent-wash: #eaf2fd;
+
+  /* --- Status. Reserved: never reused as a series colour. --------------- */
+  --color-good: #0ca30c;
+  --color-good-ink: #006300;
+  --color-good-wash: #ebf7eb;
+  --color-warning: #fab219;
+  --color-warning-ink: #8a5d00;
+  --color-warning-wash: #fdf4e3;
+  --color-serious: #ec835a;
+  --color-serious-ink: #a2502b;
+  --color-critical: #d03b3b;
+  --color-critical-ink: #a32424;
+  --color-critical-wash: #fdeeee;
+
+  /* --- Categorical series, in validated order --------------------------- */
+  --color-s1: #2a78d6;
+  --color-s2: #eb6834;
+  --color-s3: #1baf7a;
+  --color-s4: #eda100;
+  --color-s5: #e87ba4;
+  --color-s6: #008300;
+  --color-s7: #4a3aa7;
+  --color-s8: #e34948;
+
+  /* --- Elevation. Light leans on hairlines; dark leans on depth. -------- */
+  --shadow-raise: 0 1px 2px rgb(16 15 14 / 0.04), 0 2px 8px rgb(16 15 14 / 0.04);
+  --shadow-pop: 0 4px 12px rgb(16 15 14 / 0.08), 0 12px 32px rgb(16 15 14 / 0.08);
+
+  /* --- Motion ----------------------------------------------------------- */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* --- Layout ----------------------------------------------------------- */
+  --spacing-sidebar: 15rem;
+  --spacing-sidebar-collapsed: 3.75rem;
+}
+
+/*
+ * Dark theme.
+ *
+ * Declared twice on purpose: once for "the OS asked for dark and the reader
+ * has not overridden it", once for an explicit choice. The explicit
+ * attribute is written server-side from a cookie before the first paint, so
+ * there is no flash — and no inline script, which the CSP would reject.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-canvas: #0a0b0d;
+    --color-surface: #121418;
+    --color-raised: #181b20;
+    --color-sunken: #0f1114;
+    --color-ink: #f2f3f5;
+    --color-ink-soft: #b2b6bd;
+    --color-ink-muted: #878d96;
+    --color-axis: #6d737c;
+    --color-hairline: #24282e;
+    --color-hairline-strong: #343941;
+    --color-grid: #1e2228;
+
+    --color-accent: #5b9df0;
+    --color-accent-strong: #86b8f6;
+    --color-accent-ink: #9cc6f8;
+    --color-accent-wash: #15243a;
+
+    --color-good: #35c25f;
+    --color-good-ink: #6bd98c;
+    --color-good-wash: #11291a;
+    --color-warning: #e2a93c;
+    --color-warning-ink: #f0c76e;
+    --color-warning-wash: #2a2113;
+    --color-serious: #f0906a;
+    --color-serious-ink: #f5ab8c;
+    --color-critical: #ef6a6a;
+    --color-critical-ink: #f58b8b;
+    --color-critical-wash: #2e1718;
+
+    --color-s1: #5b9df0;
+    --color-s2: #f58254;
+    --color-s3: #35c99a;
+    --color-s4: #e6b43c;
+    --color-s5: #f095b8;
+    --color-s6: #4fb85a;
+    --color-s7: #8b7ae0;
+    --color-s8: #f06a69;
+
+    --shadow-raise: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 8px rgb(0 0 0 / 0.3);
+    --shadow-pop: 0 4px 12px rgb(0 0 0 / 0.5), 0 12px 32px rgb(0 0 0 / 0.45);
+
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --color-canvas: #0a0b0d;
+  --color-surface: #121418;
+  --color-raised: #181b20;
+  --color-sunken: #0f1114;
+  --color-ink: #f2f3f5;
+  --color-ink-soft: #b2b6bd;
+  --color-ink-muted: #878d96;
+  --color-axis: #6d737c;
+  --color-hairline: #24282e;
+  --color-hairline-strong: #343941;
+  --color-grid: #1e2228;
+
+  --color-accent: #5b9df0;
+  --color-accent-strong: #86b8f6;
+  --color-accent-ink: #9cc6f8;
+  --color-accent-wash: #15243a;
+
+  --color-good: #35c25f;
+  --color-good-ink: #6bd98c;
+  --color-good-wash: #11291a;
+  --color-warning: #e2a93c;
+  --color-warning-ink: #f0c76e;
+  --color-warning-wash: #2a2113;
+  --color-serious: #f0906a;
+  --color-serious-ink: #f5ab8c;
+  --color-critical: #ef6a6a;
+  --color-critical-ink: #f58b8b;
+  --color-critical-wash: #2e1718;
+
+  --color-s1: #5b9df0;
+  --color-s2: #f58254;
+  --color-s3: #35c99a;
+  --color-s4: #e6b43c;
+  --color-s5: #f095b8;
+  --color-s6: #4fb85a;
+  --color-s7: #8b7ae0;
+  --color-s8: #f06a69;
+
+  --shadow-raise: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 8px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 4px 12px rgb(0 0 0 / 0.5), 0 12px 32px rgb(0 0 0 / 0.45);
+
+  color-scheme: dark;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  background-color: var(--color-canvas);
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Numbers that sit in a column must align; prose numbers should not. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  /* --- Surfaces --------------------------------------------------------- */
+
+  .card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-hairline);
+    @apply rounded-xl;
+  }
+
+  .card-raise {
+    box-shadow: var(--shadow-raise);
+  }
+
+  .card-hover {
+    @apply transition-[border-color,box-shadow,transform] duration-150;
+  }
+
+  .card-hover:hover {
+    border-color: var(--color-hairline-strong);
+    box-shadow: var(--shadow-raise);
+  }
+
+  .popover {
+    background-color: var(--color-raised);
+    border: 1px solid var(--color-hairline);
+    box-shadow: var(--shadow-pop);
+    @apply rounded-xl;
+  }
+
+  /* --- Form controls ---------------------------------------------------- */
+
+  .input,
+  .select {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-hairline);
+    color: var(--color-ink);
+    @apply w-full rounded-lg px-3 py-2 text-[13px] outline-none transition;
+  }
+
+  .select {
+    @apply cursor-pointer appearance-none bg-no-repeat pr-8;
+    background-image: var(--select-caret);
+    background-position: right 0.6rem center;
+    background-size: 0.7rem;
+  }
+
+  .input::placeholder {
+    color: var(--color-ink-muted);
+  }
+
+  .input:focus,
+  .select:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-wash);
+  }
+
+  .input:disabled,
+  .select:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+
+  /* --- Buttons ---------------------------------------------------------- */
+
+  .btn-primary {
+    background-color: var(--color-accent);
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2
+      text-[13px] font-medium whitespace-nowrap text-white transition-colors
+      duration-150 select-none;
+  }
+
+  .btn-primary:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-accent-strong);
+  }
+
+  .btn-ghost {
+    border: 1px solid var(--color-hairline);
+    background-color: var(--color-surface);
+    color: var(--color-ink-soft);
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2
+      text-[13px] font-medium whitespace-nowrap transition-colors duration-150
+      select-none;
+  }
+
+  .btn-ghost:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    border-color: var(--color-hairline-strong);
+    background-color: var(--color-sunken);
+    color: var(--color-ink);
+  }
+
+  .btn-quiet {
+    color: var(--color-ink-muted);
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2
+      text-[13px] font-medium whitespace-nowrap transition-colors duration-150
+      select-none;
+  }
+
+  .btn-quiet:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+
+  .btn-quiet:hover:not(:disabled) {
+    background-color: var(--color-sunken);
+    color: var(--color-ink);
+  }
+
+  .btn-sm {
+    @apply px-2.5 py-1.5 text-[12px];
+  }
+
+  /* --- Text ------------------------------------------------------------- */
+
+  .label {
+    color: var(--color-ink-muted);
+    @apply text-[11px] font-semibold tracking-[0.08em] uppercase;
+  }
+
+  .link {
+    color: var(--color-accent);
+    @apply underline-offset-2 transition-colors hover:underline;
+  }
+
+  /* Small neutral pill. Carries a word, never meaning by colour alone. */
+  .pill {
+    border: 1px solid var(--color-hairline);
+    color: var(--color-ink-soft);
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5
+      text-[11px] font-medium whitespace-nowrap;
+  }
+
+  /* --- Tables ----------------------------------------------------------- */
+
+  .table-head {
+    color: var(--color-ink-muted);
+    @apply px-4 py-2.5 text-left text-[11px] font-semibold tracking-[0.06em] uppercase;
+  }
+
+  .table-cell {
+    @apply px-4 py-3 align-middle text-[13px];
+  }
+
+  .table-row {
+    border-top: 1px solid var(--color-hairline);
+    @apply transition-colors;
+  }
+
+  .table-row:hover {
+    background-color: var(--color-sunken);
+  }
+
+  /* --- Scrollbars that do not shout ------------------------------------- */
+
+  .scroll-subtle {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-hairline-strong) transparent;
+  }
+}
+
+/* The caret drawn inside .select, recoloured per theme. */
+:root {
+  --select-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%236e6c66' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --select-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23878d96' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+
+:root[data-theme="dark"] {
+  --select-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23878d96' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* --- Motion ------------------------------------------------------------- */
+
+@keyframes draw-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-in {
+    animation: draw-in 0.35s var(--ease-out-quint) both;
+  }
+
+  .animate-rise {
+    animation: rise-in 0.28s var(--ease-out-quint) both;
+  }
+
+  .animate-fade {
+    animation: fade-in 0.2s ease both;
+  }
+
+  /* Staggers a grid of cards. Capped: past six the delay is noticeable as
+     slowness rather than as sequence. */
+  .stagger > * {
+    animation: rise-in 0.3s var(--ease-out-quint) both;
+  }
+  .stagger > *:nth-child(1) { animation-delay: 0ms; }
+  .stagger > *:nth-child(2) { animation-delay: 35ms; }
+  .stagger > *:nth-child(3) { animation-delay: 70ms; }
+  .stagger > *:nth-child(4) { animation-delay: 105ms; }
+  .stagger > *:nth-child(5) { animation-delay: 140ms; }
+  .stagger > *:nth-child(n + 6) { animation-delay: 175ms; }
+}
+
+/* Skeletons shimmer only where motion is welcome; otherwise they sit flat. */
+.skeleton {
+  background-color: var(--color-grid);
+  @apply rounded-md;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: pulse-soft 1.6s ease-in-out infinite;
+  }
+}
+
+::selection {
+  background-color: var(--color-accent-wash);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* --- Print: reports are meant to be exported ---------------------------- */
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  :root {
+    --color-canvas: #ffffff;
+    --color-surface: #ffffff;
+    --color-sunken: #f7f7f5;
+    --color-ink: #000000;
+    --color-ink-soft: #333333;
+    --color-ink-muted: #555555;
+    --color-hairline: #cccccc;
+  }
+
+  body {
+    background: #ffffff;
+  }
+
+  .print-full {
+    margin: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .print-break {
+    break-inside: avoid;
+  }
+
+  @page {
+    margin: 16mm;
+  }
+}

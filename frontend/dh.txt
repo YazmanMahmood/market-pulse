@@ -1,0 +1,16 @@
+HTTP/1.1 500 Internal Server Error
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Cross-Origin-Opener-Policy: same-origin
+content-security-policy: default-src 'self'; script-src 'self' 'nonce-Nu9YKL2kKDIiZnl9aKII+A==' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' http://localhost:8000 ws: wss:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+Cache-Control: no-store
+ETag: "bt7y6xlpup5iw"
+Content-Type: text/html; charset=utf-8
+Content-Length: 7160
+Vary: Accept-Encoding
+Date: Fri, 27 Nov 2026 15:06:06 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+

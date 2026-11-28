@@ -1,0 +1,149 @@
+key: retail
+label: Retail & Wholesale
+label_ur: ریٹیل اور ہول سیل
+description: >-
+  Shops, distributors, wholesalers, superstores and e-commerce sellers.
+  Tracks the sales tax, import, pricing and consumer-demand decisions that
+  move a trader's margin and footfall.
+version: 1
+
+subcategories:
+  - key: general_store
+    label: General store / kiryana
+    label_ur: کریانہ سٹور
+  - key: superstore
+    label: Superstore & chain retail
+    label_ur: سپر سٹور
+  - key: wholesaler
+    label: Wholesaler / distributor
+    label_ur: ہول سیلر
+  - key: ecommerce
+    label: Online seller / e-commerce
+    label_ur: آن لائن سیلر
+  - key: apparel_retail
+    label: Apparel & footwear retail
+    label_ur: کپڑے اور جوتے
+  - key: electronics_retail
+    label: Electronics & appliances
+    label_ur: الیکٹرانکس
+
+key_inputs:
+  - key: sales_tax
+    label: Sales tax & POS rules
+    label_ur: سیلز ٹیکس
+    unit: percent
+    default_selected: true
+    keywords_en: [sales tax, GST, POS integration, tier-1 retailer, withholding tax]
+    keywords_ur: [سیلز ٹیکس, جی ایس ٹی, ود ہولڈنگ ٹیکس]
+  - key: wholesale_prices
+    label: Wholesale commodity prices
+    label_ur: ہول سیل قیمتیں
+    unit: PKR
+    default_selected: true
+    keywords_en: [wholesale rate, wholesale price, market rate, mandi rate, price list]
+    keywords_ur: [ہول سیل ریٹ, تھوک قیمت, منڈی ریٹ]
+  - key: shop_rent
+    label: Shop rent
+    label_ur: دکان کا کرایہ
+    unit: PKR/month
+    keywords_en: [shop rent, commercial rent, rental yield, market rent]
+    keywords_ur: [دکان کا کرایہ, کرایہ]
+  - key: electricity_commercial
+    label: Commercial electricity
+    label_ur: کمرشل بجلی
+    unit: PKR/kWh
+    default_selected: true
+    keywords_en: [commercial tariff, electricity bill, per unit, load shedding]
+    keywords_ur: [بجلی کا بل, کمرشل ٹیرف, لوڈشیڈنگ]
+  - key: imported_goods
+    label: Imported goods & duties
+    label_ur: درآمدی اشیا
+    unit: percent
+    keywords_en: [import duty, regulatory duty, import restriction, LC, banned items]
+    keywords_ur: [درآمدی ڈیوٹی, پابندی, ایل سی]
+  - key: consumer_demand
+    label: Consumer demand & inflation
+    label_ur: صارفین کی طلب
+    unit: index
+    default_selected: true
+    keywords_en: [CPI, inflation, SPI, consumer spending, purchasing power, sensitive price indicator]
+    keywords_ur: [مہنگائی, صارف, قوت خرید]
+  - key: packaging_cost
+    label: Packaging & carry bags
+    label_ur: پیکیجنگ
+    unit: PKR
+    keywords_en: [packaging, shopping bag, plastic bag ban, carton]
+    keywords_ur: [پیکیجنگ, شاپر, تھیلا]
+
+entities:
+  - name: Federal Board of Revenue
+    aliases: [FBR]
+    kind: regulator
+    cross_sector: true
+  - name: Competition Commission of Pakistan
+    aliases: [CCP]
+    kind: regulator
+    cross_sector: true
+  - name: Pakistan Bureau of Statistics
+    aliases: [PBS]
+    kind: government
+    cross_sector: true
+  - name: Utility Stores Corporation
+    aliases: [USC, Utility Stores]
+    kind: government
+  - name: Anjuman-e-Tajiran
+    aliases: [Traders Association, All Pakistan Anjuman-e-Tajiran]
+    kind: association
+  - name: Karachi Wholesalers Grocers Association
+    aliases: [KWGA]
+    kind: association
+  - name: Chainstore Association of Pakistan
+    aliases: [CAP]
+    kind: association
+  - name: Imtiaz Super Market
+    aliases: [Imtiaz]
+    kind: company
+  - name: Al-Fatah
+    aliases: [Al Fatah Stores]
+    kind: company
+  - name: Metro Cash and Carry
+    aliases: [Metro]
+    kind: company
+  - name: Daraz
+    aliases: [Daraz.pk]
+    kind: company
+
+event_types:
+  - key: tax_change
+    label: Tax or POS requirement
+    insight_category: regulatory_update
+    phrases_en: [sales tax, POS integration, tier-1 retailer, withholding, tax notice, FBR notification]
+    phrases_ur: [سیلز ٹیکس, ٹیکس نوٹس, ایف بی آر]
+  - key: price_control
+    label: Price control or crackdown
+    insight_category: risk
+    phrases_en: [price control, profiteering, magistrate, sealed, fine imposed, official rate list]
+    phrases_ur: [پرائس کنٹرول, منافع خوری, جرمانہ, سیل, سرکاری ریٹ لسٹ]
+  - key: wholesale_move
+    label: Wholesale price move
+    insight_category: cost_change
+    phrases_en: [wholesale rate, prices increased, prices fell, market rate, mandi]
+    phrases_ur: [قیمتوں میں اضافہ, قیمتوں میں کمی, منڈی]
+  - key: new_outlet
+    label: New store or market
+    insight_category: opportunity
+    phrases_en: [new branch, new outlet, store opening, new market, shopping mall, expansion]
+    phrases_ur: [نئی برانچ, نیا سٹور, مارکیٹ, شاپنگ مال]
+  - key: import_policy
+    label: Import policy change
+    insight_category: regulatory_update
+    phrases_en: [import ban, import restriction, LC opening, duty increased, luxury imports]
+    phrases_ur: [درآمد پر پابندی, ایل سی, ڈیوٹی]
+  - key: demand_shift
+    label: Consumer demand shift
+    insight_category: market_trend
+    phrases_en: [consumer spending, footfall, sales declined, demand rose, inflation eased]
+    phrases_ur: [مہنگائی, طلب, فروخت]
+
+keywords_en: [retail, wholesale, shopkeeper, trader, distributor, superstore, bazaar, market rate, consumer]
+keywords_ur: [ریٹیل, ہول سیل, دکاندار, تاجر, منڈی, بازار, صارف, تھوک]

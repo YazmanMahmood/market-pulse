@@ -1,0 +1,142 @@
+key: healthcare
+label: Healthcare & Pharma
+label_ur: صحت اور ادویات
+description: >-
+  Clinics, hospitals, laboratories, pharmacies and pharmaceutical
+  distributors. Tracks DRAP pricing decisions, API and device import costs,
+  and the public-health programmes that move patient volume.
+version: 1
+
+subcategories:
+  - key: clinic
+    label: Clinic / private practice
+    label_ur: کلینک
+  - key: hospital
+    label: Hospital
+    label_ur: ہسپتال
+  - key: pharmacy
+    label: Pharmacy / medical store
+    label_ur: میڈیکل سٹور
+  - key: diagnostics
+    label: Diagnostic laboratory
+    label_ur: لیبارٹری
+  - key: pharma_distribution
+    label: Pharma distribution
+    label_ur: ادویات کی تقسیم
+  - key: medical_devices
+    label: Medical devices & supplies
+    label_ur: طبی آلات
+
+key_inputs:
+  - key: drug_prices
+    label: Drug prices (DRAP)
+    label_ur: ادویات کی قیمتیں
+    unit: PKR/pack
+    default_selected: true
+    keywords_en: [drug prices, DRAP, maximum retail price, price increase, hardship case, deregulated]
+    keywords_ur: [ادویات کی قیمت, ڈریپ, مہنگی ادویات]
+  - key: api_import
+    label: Active ingredients (API)
+    label_ur: خام مال
+    unit: USD/kg
+    keywords_en: [API, active pharmaceutical ingredient, raw material import, LC for pharma]
+    keywords_ur: [خام مال, ادویات کا خام مال]
+  - key: medical_consumables
+    label: Consumables & disposables
+    label_ur: طبی سامان
+    unit: PKR
+    keywords_en: [syringes, gloves, surgical consumables, disposables, reagents]
+    keywords_ur: [سرنج, دستانے, طبی سامان]
+  - key: equipment_import
+    label: Equipment & device imports
+    label_ur: آلات کی درآمد
+    unit: percent
+    keywords_en: [medical equipment, device import, customs duty on equipment, MRI, ventilator]
+    keywords_ur: [طبی آلات, درآمد, ڈیوٹی]
+  - key: electricity_health
+    label: Electricity & backup power
+    label_ur: بجلی
+    unit: PKR/kWh
+    keywords_en: [electricity tariff, generator, backup power, load shedding]
+    keywords_ur: [بجلی کا ٹیرف, جنریٹر, لوڈشیڈنگ]
+  - key: health_staff
+    label: Clinical staff costs
+    label_ur: عملے کے اخراجات
+    unit: PKR/month
+    keywords_en: [doctors salary, nurses, paramedic, staff shortage, YDA]
+    keywords_ur: [ڈاکٹر, نرس, عملہ, تنخواہ]
+  - key: health_insurance
+    label: Health cards & insurance
+    label_ur: ہیلتھ کارڈ
+    unit: PKR
+    default_selected: true
+    keywords_en: [Sehat Card, health card, panel, insurance claim, Sehat Sahulat]
+    keywords_ur: [صحت کارڈ, انشورنس, پینل]
+
+entities:
+  - name: Drug Regulatory Authority of Pakistan
+    aliases: [DRAP]
+    kind: regulator
+  - name: Pakistan Medical and Dental Council
+    aliases: [PMDC, PMC]
+    kind: regulator
+  - name: Pakistan Pharmaceutical Manufacturers Association
+    aliases: [PPMA]
+    kind: association
+  - name: Ministry of National Health Services
+    aliases: [NHSRC, Health Ministry]
+    kind: government
+  - name: Punjab Healthcare Commission
+    aliases: [PHC]
+    kind: regulator
+  - name: Sehat Sahulat Programme
+    aliases: [Sehat Card, Sehat Insaf Card]
+    kind: government
+  - name: Getz Pharma
+    aliases: [Getz]
+    kind: company
+  - name: Searle Pakistan
+    aliases: [Searle]
+    kind: company
+  - name: Martin Dow
+    aliases: [Martin Dow Pharmaceuticals]
+    kind: company
+  - name: World Health Organization
+    aliases: [WHO]
+    kind: association
+    cross_sector: true
+
+event_types:
+  - key: drug_pricing
+    label: Drug pricing decision
+    insight_category: cost_change
+    phrases_en: [price increase allowed, DRAP notification, MRP revised, hardship category, deregulation]
+    phrases_ur: [قیمتوں میں اضافہ, ڈریپ, نوٹیفکیشن]
+  - key: shortage
+    label: Medicine or supply shortage
+    insight_category: risk
+    phrases_en: [medicine shortage, stock out, unavailable, API shortage, import delay]
+    phrases_ur: [ادویات کی قلت, عدم دستیابی]
+  - key: regulation_health
+    label: Licensing or inspection
+    insight_category: regulatory_update
+    phrases_en: [licence suspended, sealed, inspection, quackery, registration cancelled, PHC action]
+    phrases_ur: [لائسنس معطل, سیل, عطائی, کارروائی]
+  - key: public_programme
+    label: Public health programme
+    insight_category: opportunity
+    phrases_en: [Sehat Card, free treatment, vaccination campaign, new hospital, health budget, panel hospital]
+    phrases_ur: [صحت کارڈ, مفت علاج, ویکسینیشن, نیا ہسپتال]
+  - key: outbreak
+    label: Disease outbreak
+    insight_category: market_trend
+    phrases_en: [outbreak, dengue, measles, polio case, cases rose, epidemic]
+    phrases_ur: [وبا, ڈینگی, پولیو, کیسز]
+  - key: health_investment
+    label: Facility investment
+    insight_category: opportunity
+    phrases_en: [new hospital, expansion, medical college, diagnostic centre, investment in health]
+    phrases_ur: [نیا ہسپتال, توسیع, میڈیکل کالج, سرمایہ کاری]
+
+keywords_en: [health, healthcare, hospital, clinic, pharmacy, medicine, pharmaceutical, DRAP, patient, diagnostic]
+keywords_ur: [صحت, ہسپتال, کلینک, دوا, ادویات, مریض, لیبارٹری]

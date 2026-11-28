@@ -1,0 +1,41 @@
+[project]
+name = "market-pulse-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+  "needs_db: requires a live PostgreSQL with the vector/citext/pg_trgm extensions (run via docker compose)",
+]
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error::DeprecationWarning:app.*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ANN", "S", "C4", "RUF"]
+ignore = [
+  "ANN401",  # typing.Any is deliberate in a few audit/meta payloads
+  "B008",    # FastAPI dependency defaults are the documented idiom
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "ANN"]  # asserts and dummy credentials are fine in tests
+"alembic/*" = ["ANN", "E501"]
+"app/db/models/*" = ["RUF012"]
+# The en dash and minus sign are the characters these rate pages actually
+# print between the two ends of a range. They are the data being parsed,
+# not a typo for a hyphen.
+"app/ingest/prices/normalise.py" = ["RUF001"]
+"tests/unit/test_material_prices.py" = ["RUF001"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = []
+ignore_missing_imports = true
+exclude = "^(alembic|tests)/"

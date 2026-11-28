@@ -1,0 +1,148 @@
+key: automotive
+label: Automotive
+label_ur: آٹوموٹو
+description: >-
+  Assemblers, parts makers, dealerships and workshops. Tracks the duties,
+  exchange rate and localisation decisions that set a vehicle's landed cost,
+  and the demand signals that move showroom traffic.
+version: 1
+
+subcategories:
+  - key: dealership
+    label: Dealership / showroom
+    label_ur: شو روم
+  - key: parts_dealer
+    label: Spare parts dealer
+    label_ur: سپیئر پارٹس ڈیلر
+  - key: workshop
+    label: Workshop & service centre
+    label_ur: ورکشاپ
+  - key: parts_manufacturer
+    label: Auto parts manufacturer
+    label_ur: پارٹس مینوفیکچرر
+  - key: two_wheeler
+    label: Motorcycles & three-wheelers
+    label_ur: موٹر سائیکل
+  - key: commercial_vehicles
+    label: Trucks, buses & tractors
+    label_ur: کمرشل گاڑیاں
+
+key_inputs:
+  - key: vehicle_price
+    label: Vehicle ex-factory prices
+    label_ur: گاڑی کی قیمت
+    unit: PKR/unit
+    default_selected: true
+    keywords_en: [car price, ex-factory price, price increased, booking, new variant]
+    keywords_ur: [گاڑی کی قیمت, قیمت میں اضافہ, بکنگ]
+  - key: auto_duty
+    label: Duties & taxes on vehicles
+    label_ur: گاڑیوں پر ڈیوٹی
+    unit: percent
+    default_selected: true
+    keywords_en: [customs duty, FED, federal excise duty, regulatory duty, withholding on registration]
+    keywords_ur: [ڈیوٹی, ایکسائز ڈیوٹی, ٹیکس]
+  - key: ckd_kits
+    label: CKD / SKD kits
+    label_ur: سی کے ڈی کٹس
+    unit: USD/unit
+    keywords_en: [CKD, SKD, completely knocked down, kit import, localisation]
+    keywords_ur: [سی کے ڈی, پرزے, لوکلائزیشن]
+  - key: steel_sheet
+    label: Steel sheet & raw material
+    label_ur: سٹیل شیٹ
+    unit: PKR/tonne
+    keywords_en: [steel sheet, CRC, HRC, aluminium, raw material cost]
+    keywords_ur: [سٹیل شیٹ, خام مال]
+  - key: exchange_rate_auto
+    label: Rupee / dollar rate
+    label_ur: ڈالر ریٹ
+    unit: PKR/USD
+    default_selected: true
+    keywords_en: [rupee depreciation, dollar rate, exchange rate, LC opening]
+    keywords_ur: [ڈالر, روپے کی قدر, ایل سی]
+  - key: auto_financing
+    label: Auto financing & policy rate
+    label_ur: آٹو فنانسنگ
+    unit: percent
+    default_selected: true
+    keywords_en: [auto financing, car loan, policy rate, KIBOR, financing limit]
+    keywords_ur: [آٹو فنانسنگ, قرض, شرح سود]
+  - key: lubricants_auto
+    label: Lubricants & consumables
+    label_ur: لبریکنٹس
+    unit: PKR/litre
+    keywords_en: [engine oil, lubricant, battery price, tyre price]
+    keywords_ur: [انجن آئل, بیٹری, ٹائر]
+
+entities:
+  - name: Pakistan Automotive Manufacturers Association
+    aliases: [PAMA]
+    kind: association
+  - name: Pak Suzuki Motor Company
+    aliases: [Pak Suzuki, Suzuki]
+    kind: company
+  - name: Indus Motor Company
+    aliases: [Toyota Indus, IMC]
+    kind: company
+  - name: Honda Atlas Cars
+    aliases: [Honda Atlas, Atlas Honda]
+    kind: company
+  - name: Hyundai Nishat Motor
+    aliases: [Hyundai Nishat]
+    kind: company
+  - name: Kia Lucky Motors
+    aliases: [Kia Lucky, KLM]
+    kind: company
+  - name: Millat Tractors
+    aliases: [Millat]
+    kind: company
+  - name: Engineering Development Board
+    aliases: [EDB]
+    kind: government
+  - name: Pakistan Association of Automotive Parts and Accessories Manufacturers
+    aliases: [PAAPAM]
+    kind: association
+  - name: Federal Board of Revenue
+    aliases: [FBR]
+    kind: regulator
+    cross_sector: true
+  - name: State Bank of Pakistan
+    aliases: [SBP]
+    kind: regulator
+    cross_sector: true
+
+event_types:
+  - key: price_revision
+    label: Vehicle price revision
+    insight_category: cost_change
+    phrases_en: [price increased, prices revised, new price list, ex-factory, price hike]
+    phrases_ur: [قیمت میں اضافہ, نئی قیمت, قیمتوں پر نظرثانی]
+  - key: duty_or_policy
+    label: Auto policy or duty change
+    insight_category: regulatory_update
+    phrases_en: [auto policy, duty reduced, FED increased, import of used cars, localisation policy]
+    phrases_ur: [آٹو پالیسی, ڈیوٹی, درآمد]
+  - key: plant_shutdown
+    label: Plant shutdown or non-production
+    insight_category: risk
+    phrases_en: [plant shutdown, non-production days, production halted, inventory shortage]
+    phrases_ur: [پلانٹ بند, پیداوار بند]
+  - key: new_model
+    label: New model or assembly plant
+    insight_category: opportunity
+    phrases_en: [new model, launch, new assembly plant, investment, EV plant, groundbreaking]
+    phrases_ur: [نیا ماڈل, لانچ, نیا پلانٹ, سرمایہ کاری]
+  - key: sales_trend
+    label: Sales and demand trend
+    insight_category: market_trend
+    phrases_en: [car sales, unit sales, PAMA data, sales declined, demand recovered, bookings]
+    phrases_ur: [فروخت, گاڑیوں کی فروخت, طلب]
+  - key: financing_change
+    label: Financing conditions
+    insight_category: cost_change
+    phrases_en: [policy rate, auto financing, car loan, financing restrictions, KIBOR]
+    phrases_ur: [شرح سود, آٹو فنانسنگ, قرض]
+
+keywords_en: [automotive, car, vehicle, motorcycle, auto parts, showroom, assembler, tractor, spare parts]
+keywords_ur: [گاڑی, موٹر سائیکل, شو روم, پرزہ جات, ٹریکٹر, آٹو]

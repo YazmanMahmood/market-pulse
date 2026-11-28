@@ -1,0 +1,148 @@
+key: trade
+label: Import & Export
+label_ur: درآمد و برآمد
+description: >-
+  Importers, exporters, indentors and trading houses. Tracks the LC and
+  letter-of-credit conditions, duties, port charges and currency moves that
+  decide whether a consignment clears at a profit.
+version: 1
+
+subcategories:
+  - key: importer
+    label: Importer
+    label_ur: درآمد کنندہ
+  - key: exporter
+    label: Exporter
+    label_ur: برآمد کنندہ
+  - key: indentor
+    label: Indentor / sourcing agent
+    label_ur: انڈینٹر
+  - key: trading_house
+    label: Trading house
+    label_ur: ٹریڈنگ ہاؤس
+  - key: clearing_agent
+    label: Clearing & forwarding
+    label_ur: کلیئرنگ ایجنٹ
+  - key: commodity_trader
+    label: Commodity trader
+    label_ur: کموڈٹی ٹریڈر
+
+key_inputs:
+  - key: exchange_rate_trade
+    label: Rupee / dollar rate
+    label_ur: ڈالر ریٹ
+    unit: PKR/USD
+    default_selected: true
+    keywords_en: [exchange rate, rupee, dollar rate, interbank, depreciation, open market rate]
+    keywords_ur: [ڈالر, روپے کی قدر, انٹر بینک, اوپن مارکیٹ]
+  - key: lc_conditions
+    label: Letter of credit conditions
+    label_ur: ایل سی
+    unit: index
+    default_selected: true
+    keywords_en: [letter of credit, LC, LC opening, import restriction, prior approval, SBP approval]
+    keywords_ur: [ایل سی, درآمدی پابندی, منظوری]
+  - key: customs_duty_trade
+    label: Customs & regulatory duty
+    label_ur: کسٹم ڈیوٹی
+    unit: percent
+    default_selected: true
+    keywords_en: [customs duty, regulatory duty, additional customs duty, SRO, tariff, valuation ruling]
+    keywords_ur: [کسٹم ڈیوٹی, ریگولیٹری ڈیوٹی, ایس آر او, ویلیوایشن]
+  - key: port_charges
+    label: Port & terminal charges
+    label_ur: بندرگاہ کے چارجز
+    unit: PKR/container
+    keywords_en: [port charges, demurrage, detention, terminal handling, container charges]
+    keywords_ur: [بندرگاہ, ڈیمرج, کنٹینر چارجز]
+  - key: freight_international
+    label: International freight
+    label_ur: بین الاقوامی کرایہ
+    unit: USD/container
+    keywords_en: [sea freight, container rate, shipping line, air freight, freight rates]
+    keywords_ur: [سمندری کرایہ, شپنگ, فریٹ]
+  - key: export_rebate
+    label: Export rebates & refunds
+    label_ur: ری بیٹ
+    unit: percent
+    keywords_en: [rebate, duty drawback, sales tax refund, DLTL, export finance]
+    keywords_ur: [ری بیٹ, ریفنڈ, ڈیوٹی ڈرا بیک]
+  - key: trade_finance
+    label: Trade finance cost
+    label_ur: ٹریڈ فنانس
+    unit: percent
+    keywords_en: [export refinance, EFS, policy rate, KIBOR, financing cost]
+    keywords_ur: [شرح سود, فنانسنگ, ری فنانس]
+
+entities:
+  - name: State Bank of Pakistan
+    aliases: [SBP]
+    kind: regulator
+    cross_sector: true
+  - name: Federal Board of Revenue
+    aliases: [FBR]
+    kind: regulator
+    cross_sector: true
+  - name: Pakistan Customs
+    aliases: [Customs, Model Customs Collectorate]
+    kind: regulator
+  - name: Ministry of Commerce
+    aliases: [Commerce Ministry]
+    kind: government
+  - name: Trade Development Authority of Pakistan
+    aliases: [TDAP]
+    kind: government
+  - name: Pakistan Single Window
+    aliases: [PSW]
+    kind: government
+  - name: Karachi Port Trust
+    aliases: [KPT]
+    kind: government
+  - name: Port Qasim Authority
+    aliases: [PQA]
+    kind: government
+  - name: Federation of Pakistan Chambers of Commerce and Industry
+    aliases: [FPCCI]
+    kind: association
+  - name: Trading Corporation of Pakistan
+    aliases: [TCP]
+    kind: government
+  - name: Economic Coordination Committee
+    aliases: [ECC]
+    kind: government
+    cross_sector: true
+
+event_types:
+  - key: import_policy_trade
+    label: Import policy or LC decision
+    insight_category: regulatory_update
+    phrases_en: [import ban, LC opening, prior approval, import restriction lifted, banned list, cash margin]
+    phrases_ur: [درآمد پر پابندی, ایل سی, منظوری, پابندی ختم]
+  - key: duty_notification
+    label: Duty or SRO notification
+    insight_category: cost_change
+    phrases_en: [SRO issued, duty increased, duty reduced, valuation ruling, tariff slab]
+    phrases_ur: [ایس آر او, ڈیوٹی میں اضافہ, ڈیوٹی میں کمی]
+  - key: currency_move
+    label: Currency or reserves move
+    insight_category: market_trend
+    phrases_en: [rupee fell, rupee gained, reserves, IMF tranche, current account, interbank rate]
+    phrases_ur: [روپیہ, ذخائر, آئی ایم ایف, کرنٹ اکاؤنٹ]
+  - key: port_disruption
+    label: Port or clearance disruption
+    insight_category: risk
+    phrases_en: [congestion, containers stuck, demurrage, clearance delay, strike at port, WeBOC down]
+    phrases_ur: [بندرگاہ, کنٹینر پھنسے, تاخیر, ہڑتال]
+  - key: export_incentive
+    label: Export incentive or market access
+    insight_category: opportunity
+    phrases_en: [GSP Plus, export package, new market access, trade agreement, rebate announced, FTA]
+    phrases_ur: [برآمدی پیکج, معاہدہ, مراعات, رسائی]
+  - key: trade_data
+    label: Trade balance data
+    insight_category: market_trend
+    phrases_en: [trade deficit, exports rose, imports fell, trade balance, PBS trade data]
+    phrases_ur: [تجارتی خسارہ, برآمدات, درآمدات]
+
+keywords_en: [import, export, trade, customs, consignment, letter of credit, shipment, tariff, container, FOB, CIF]
+keywords_ur: [درآمد, برآمد, تجارت, کسٹم, کھیپ, ایل سی, کنٹینر, ٹیرف]

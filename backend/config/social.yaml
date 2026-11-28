@@ -1,0 +1,329 @@
+# Social platform registry.
+#
+# This file is the compliance boundary. A connector cannot collect from a
+# platform that is not listed here with `status: supported`, and the backend
+# refuses the attempt rather than trusting the connector to behave.
+#
+# Every entry records WHY it is set the way it is, with the date the position
+# was checked, because these terms change and a stale "supported" is how a
+# product ends up breaching a contract it never read. Re-check before
+# enabling anything new; see docs/SOCIAL_SOURCES.md.
+#
+# status:
+#   supported   - a documented, keyless, public interface the platform
+#                 itself publishes for this purpose.
+#   key_required- a compliant route exists but needs an operator-supplied
+#                 key for a paid or registered service. Off until configured.
+#   unavailable - no compliant automated method. The UI says so and explains
+#                 why. We do not scrape these, and we do not pretend to.
+#
+# method:
+#   official_feed  - the platform publishes a feed for this content.
+#   public_api     - a documented API that serves public data without auth.
+#   web_rss        - an ordinary site's own RSS, fetched through the same
+#                    robots-aware path as the news crawler.
+#   search_api     - a third-party search index with terms that permit this.
+#   manual         - a human pastes a link. No automated collection at all.
+
+version: 1
+
+defaults:
+  # Deliberately slower than the news crawler. These are not our feeds and
+  # the volume we need is low.
+  poll_minutes: 360
+  per_host_delay_seconds: 5.0
+  max_items_per_poll: 25
+  # How much of a post we keep. Enough to judge relevance and to quote a
+  # line in a finding; never the whole post. See `excerpt_chars` in
+  # app/social/base.py for where this is enforced.
+  excerpt_chars: 400
+
+platforms:
+  # ---------------------------------------------------------------------
+  # Supported
+  # ---------------------------------------------------------------------
+  - key: mastodon
+    label: Mastodon / Fediverse
+    status: supported
+    method: public_api
+    checked_on: 2026-11-26
+    # Hashtag timelines are served unauthenticated by most instances. This
+    # is the documented public API, not a workaround.
+    basis: >-
+      Mastodon's documented public API serves hashtag timelines
+      (/api/v1/timelines/tag/:hashtag) without authentication on most
+      instances. The software is open source and the data is explicitly
+      public. Per-instance rules still apply and are respected.
+    limitations: >-
+      Coverage is thin for Pakistani business topics, which is the honest
+      reason this will often return nothing. Some large instances gate the
+      unauthenticated *public* timeline, so only hashtag timelines are used.
+      One instance is polled; federation means that instance sees a subset of
+      the network.
+    stores: [content_excerpt, url, posted_at, author_handle, instance]
+    never_stores: [follower_counts, private_posts, direct_messages]
+    host: mastodon.social
+    poll_minutes: 360
+
+  - key: web
+    label: Public blogs, forums and trade press
+    status: supported
+    method: web_rss
+    checked_on: 2026-11-26
+    basis: >-
+      Ordinary websites that publish their own RSS or Atom feed, fetched
+      through the same robots-aware, rate-limited path as the news crawler.
+      A site that disallows us in robots.txt is skipped automatically.
+    limitations: >-
+      Only sites that publish a feed. Feed URLs are supplied per business or
+      per industry; there is no discovery step without a search provider.
+    stores: [title, url, published_at, feed_summary_excerpt, site_name]
+    never_stores: [full_article_text]
+    poll_minutes: 360
+
+  # ---------------------------------------------------------------------
+  # Possible, but only with an operator-supplied key
+  # ---------------------------------------------------------------------
+  - key: search
+    label: Search-engine discovery
+    status: key_required
+    method: search_api
+    checked_on: 2026-11-26
+    credential: social_search_api_key
+    credential_env: SOCIAL_SEARCH_API_KEY
+    signup_url: https://brave.com/search/api/
+    credential_note: >-
+      A Brave Search API key. Brave removed its free tier in February 2026;
+      a paid plan with monthly credits is required, and attribution is a
+      condition of the free credits.
+    # The brief asked for Google/Bing discovery of public posts. Querying
+    # those engines automatically breaches their terms, and the official
+    # alternatives are gone: Microsoft retired the Bing Search APIs in
+    # August 2025 and Google ended the Custom Search JSON API for whole-web
+    # queries in January 2026. What is left is a licensed index.
+    basis: >-
+      A third-party search index whose terms permit programmatic querying
+      and whose operator supplies the key. Brave Search API is the
+      implemented provider: an independent index, commercial use permitted
+      with attribution. Scraping Google or Bing result pages is NOT
+      implemented and will not be: both prohibit it in their terms.
+    limitations: >-
+      Requires SOCIAL_SEARCH_API_KEY and is disabled without it. Brave
+      removed its free tier in February 2026; a paid plan with monthly
+      credits is needed. Returns indexed public pages, which for walled
+      gardens means whatever the platform allowed the index to see -- usually
+      a title and a snippet, not the post.
+    stores: [title, url, snippet, discovered_at, query]
+    never_stores: [platform_internal_data]
+    host: api.search.brave.com
+    poll_minutes: 720
+
+  - key: manual
+    label: Manually added links
+    status: supported
+    method: manual
+    checked_on: 2026-11-26
+    basis: >-
+      A person pastes a public URL they are entitled to read. The platform
+      fetches nothing automatically; the link and whatever the user typed are
+      stored as-is. This is the compliant fallback for every platform below.
+    limitations: >-
+      Nothing is collected or refreshed automatically. Someone has to add it.
+    stores: [url, user_supplied_note, added_by, added_at]
+    never_stores: [automatically_fetched_content]
+
+  # ---------------------------------------------------------------------
+  # Reachable only through the platform's own credentialed API.
+  #
+  # None of these can be collected without credentials, and none are
+  # scraped. What each one has is an official API whose terms the operator
+  # accepts when they obtain a key -- a stronger permission than robots.txt
+  # gives, because the platform decided who may read what and issued the key
+  # saying so. Each stays off until its key is present, and the UI says
+  # which key, where to get it, and what it costs or requires.
+  # ---------------------------------------------------------------------
+  - key: youtube
+    label: YouTube
+    status: key_required
+    method: official_api
+    checked_on: 2026-11-26
+    credential: social_youtube_api_key
+    credential_env: SOCIAL_YOUTUBE_API_KEY
+    signup_url: https://console.cloud.google.com/apis/library/youtube.googleapis.com
+    credential_note: >-
+      A Google Cloud API key with the YouTube Data API v3 enabled. Free, with
+      a default quota of 10,000 units a day; a search costs 100 units and a
+      comment page 1, so the quota is the real constraint rather than cost.
+    basis: >-
+      The YouTube Data API v3 serves public video metadata and top-level
+      comments to any holder of an API key, under terms the key holder
+      accepts. This is the route YouTube offers for programmatic access.
+      Collection without a key is NOT available: youtube.com/robots.txt
+      disallows /feeds/videos.xml for all user agents, so the channel Atom
+      feed is not read.
+    limitations: >-
+      Quota-bound. Comments are unavailable where an uploader disabled them,
+      and only top-level comments are collected, not replies. Search covers
+      public videos only.
+    stores: [title, url, published_at, channel_name, description_excerpt, comment_excerpt]
+    never_stores: [view_counts, subscriber_counts, like_counts, private_videos]
+    host: www.googleapis.com
+    poll_minutes: 720
+
+  - key: reddit
+    label: Reddit
+    status: key_required
+    method: official_api
+    checked_on: 2026-11-26
+    credential: social_reddit_client_id
+    credential_env: SOCIAL_REDDIT_CLIENT_ID
+    signup_url: https://www.reddit.com/prefs/apps
+    credential_note: >-
+      A registered script app, giving a client id and secret used for an
+      OAuth2 client-credentials token. Needs SOCIAL_REDDIT_CLIENT_SECRET too.
+      Note the deadline: Reddit has said remaining public Data API access
+      closes in March 2027, so this is a route with an expiry date.
+    basis: >-
+      Reddit's Data API over OAuth2, which is the only remaining sanctioned
+      programmatic route. Unauthenticated access is gone: .json endpoints
+      began returning 403 in May 2026 and RSS was withdrawn on 13 November
+      2026, both described by Reddit as scraping surfaces.
+    limitations: >-
+      Public subreddits only. Rate limited per OAuth client. Scheduled to
+      close in March 2027, after which this connector stops working and the
+      platform returns to manual links.
+    stores: [title, url, posted_at, subreddit, author_handle, selftext_excerpt]
+    never_stores: [vote_counts, awards, private_subreddits, user_history]
+    host: oauth.reddit.com
+    poll_minutes: 360
+
+  - key: twitter_x
+    label: X (Twitter)
+    status: key_required
+    method: official_api
+    checked_on: 2026-11-26
+    credential: social_x_bearer_token
+    credential_env: SOCIAL_X_BEARER_TOKEN
+    signup_url: https://developer.x.com
+    credential_note: >-
+      An app bearer token. There is no free tier: X moved to pay-per-use as
+      the default on 6 February 2026, and new developers cannot sign up for
+      the old Basic or Pro tiers. Budget before enabling this.
+    basis: >-
+      The X API v2 recent-search endpoint, called with an app bearer token
+      under the developer terms the token holder accepts. Scraping is not an
+      alternative: X's terms prohibit crawling without prior written consent
+      and specify liquidated damages per million posts accessed.
+    limitations: >-
+      Recent search covers the last seven days only. Pay-per-use, so every
+      poll has a direct cost. Post volume caps apply per account.
+    stores: [text_excerpt, url, posted_at, author_handle]
+    never_stores: [like_counts, retweet_counts, follower_counts, protected_posts]
+    host: api.x.com
+    poll_minutes: 720
+
+  - key: facebook
+    label: Facebook
+    status: key_required
+    method: official_api
+    checked_on: 2026-11-26
+    credential: social_meta_access_token
+    credential_env: SOCIAL_META_ACCESS_TOKEN
+    signup_url: https://developers.facebook.com/apps
+    credential_note: >-
+      A Page access token, which only the Page's own administrator can grant.
+      That makes this useful for monitoring your OWN pages, and not for
+      monitoring a competitor's -- they would have to grant you access.
+    basis: >-
+      The Meta Graph API, called with a Page access token granted by that
+      Page's administrator. Scraping is not an alternative: Meta's terms
+      prohibit automated collection without written permission and
+      robots.txt disallows substantially all crawling.
+    limitations: >-
+      Only pages that granted the token. Not a route to competitor pages
+      unless they grant one. Tokens expire and need refreshing.
+    stores: [message_excerpt, url, posted_at, page_name]
+    never_stores: [reactions, shares, comments_from_private_users, user_profiles]
+    host: graph.facebook.com
+    poll_minutes: 720
+
+  - key: instagram
+    label: Instagram
+    status: key_required
+    method: official_api
+    checked_on: 2026-11-26
+    credential: social_meta_access_token
+    credential_env: SOCIAL_META_ACCESS_TOKEN
+    signup_url: https://developers.facebook.com/docs/instagram-platform
+    credential_note: >-
+      The same Meta token as Facebook, for an Instagram Business account
+      linked to a Page you administer. Same consequence: your own accounts,
+      not a competitor's.
+    basis: >-
+      The Instagram Graph API, for business accounts linked to a Page whose
+      administrator granted the token. Instagram's terms of use state that
+      scraping by automated means is prohibited, so there is no alternative
+      route.
+    limitations: >-
+      Business and creator accounts only, and only ones that granted access.
+      Personal accounts are not reachable at all.
+    stores: [caption_excerpt, url, posted_at, account_name, media_type]
+    never_stores: [like_counts, follower_counts, private_accounts, stories]
+    host: graph.facebook.com
+    poll_minutes: 720
+
+  - key: linkedin
+    label: LinkedIn
+    status: key_required
+    method: official_api
+    checked_on: 2026-11-26
+    credential: social_linkedin_access_token
+    credential_env: SOCIAL_LINKEDIN_ACCESS_TOKEN
+    signup_url: https://developer.linkedin.com
+    credential_note: >-
+      An access token from an approved Marketing Developer Platform
+      application, scoped to an organisation you administer. Approval is
+      discretionary and slow, and the scope covers your own organisation
+      rather than other companies' pages.
+    basis: >-
+      The LinkedIn Posts API for an organisation the token administers,
+      under the Marketing Developer Platform terms. Scraping is not an
+      alternative: the user agreement prohibits it and LinkedIn enforces
+      that actively. The hiQ litigation concerned the Computer Fraud and
+      Abuse Act, not LinkedIn's contract, which still binds anyone using
+      the service.
+    limitations: >-
+      Organisations you administer only. Partner approval required. Not a
+      route to competitor pages.
+    stores: [commentary_excerpt, url, posted_at, organisation_name]
+    never_stores: [member_profiles, connection_data, engagement_counts]
+    host: api.linkedin.com
+    poll_minutes: 1440
+
+  - key: tiktok
+    label: TikTok
+    status: key_required
+    method: official_api
+    checked_on: 2026-11-26
+    credential: social_tiktok_client_key
+    credential_env: SOCIAL_TIKTOK_CLIENT_KEY
+    signup_url: https://developers.tiktok.com/products/research-api
+    credential_note: >-
+      The Research API, and the eligibility is the point: it is open to
+      independent and academic researchers at non-profit institutions, who
+      must apply, be approved, and clear their institution's ethics
+      committee. A commercial business almost certainly does not qualify.
+      Needs SOCIAL_TIKTOK_CLIENT_SECRET too.
+    basis: >-
+      The TikTok Research API, which serves public video data to approved
+      researchers under its own terms of service. TikTok's general terms
+      prohibit automated scraping of platform data, so there is no other
+      route.
+    limitations: >-
+      Approval is restricted to non-profit research institutions and is not
+      generally available to businesses. Public accounts of users aged 18
+      and over only.
+    stores: [description_excerpt, url, posted_at, author_handle]
+    never_stores: [view_counts, like_counts, private_accounts, user_profiles]
+    host: open.tiktokapis.com
+    poll_minutes: 1440

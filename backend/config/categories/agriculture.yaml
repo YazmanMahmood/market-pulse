@@ -1,0 +1,163 @@
+key: agriculture
+label: Agriculture & Agri-business
+label_ur: زراعت
+description: >-
+  Growers, arhtis, input dealers and agri-processors. Tracks the support
+  prices, fertiliser and diesel costs, canal water and weather decisions
+  that set a crop's economics before it reaches a mandi.
+version: 1
+
+subcategories:
+  - key: crop_grower
+    label: Crop grower
+    label_ur: کاشتکار
+  - key: input_dealer
+    label: Seed, fertiliser & pesticide dealer
+    label_ur: زرعی ادویات ڈیلر
+  - key: commission_agent
+    label: Arhti / commission agent
+    label_ur: آڑھتی
+  - key: livestock_dairy
+    label: Livestock & dairy
+    label_ur: لائیو سٹاک اور ڈیری
+  - key: agri_processing
+    label: Rice, flour & oil milling
+    label_ur: مل اور پروسیسنگ
+  - key: farm_machinery
+    label: Farm machinery & services
+    label_ur: زرعی مشینری
+
+key_inputs:
+  - key: urea
+    label: Urea
+    label_ur: یوریا
+    unit: PKR/bag
+    default_selected: true
+    keywords_en: [urea, urea bag, fertiliser price, fertilizer]
+    keywords_ur: [یوریا, کھاد, کھاد کی قیمت]
+  - key: dap
+    label: DAP fertiliser
+    label_ur: ڈی اے پی
+    unit: PKR/bag
+    default_selected: true
+    keywords_en: [DAP, di-ammonium phosphate, phosphate fertiliser]
+    keywords_ur: [ڈی اے پی, فاسفیٹ کھاد]
+  - key: wheat_support_price
+    label: Wheat support price
+    label_ur: گندم کی امدادی قیمت
+    unit: PKR/maund
+    default_selected: true
+    keywords_en: [support price, wheat procurement, minimum price, wheat rate]
+    keywords_ur: [امدادی قیمت, گندم کی قیمت, سرکاری ریٹ]
+  - key: agri_diesel
+    label: Diesel for tubewells & tractors
+    label_ur: ڈیزل
+    unit: PKR/litre
+    default_selected: true
+    keywords_en: [diesel, tubewell, tractor fuel, HSD]
+    keywords_ur: [ڈیزل, ٹیوب ویل, ٹریکٹر]
+  - key: canal_water
+    label: Canal water & abiana
+    label_ur: نہری پانی
+    unit: index
+    keywords_en: [canal water, water shortage, IRSA, abiana, irrigation]
+    keywords_ur: [نہری پانی, پانی کی قلت, آبیانہ]
+  - key: seed
+    label: Certified seed
+    label_ur: بیج
+    unit: PKR/kg
+    keywords_en: [certified seed, seed price, cotton seed, wheat seed]
+    keywords_ur: [بیج, سرٹیفائیڈ بیج]
+  - key: pesticide
+    label: Pesticides
+    label_ur: زرعی ادویات
+    unit: PKR/litre
+    keywords_en: [pesticide, insecticide, spray, pest attack, locust]
+    keywords_ur: [سپرے, کیڑے مار دوا, ٹڈی دل]
+  - key: electricity_agri
+    label: Agricultural electricity tariff
+    label_ur: زرعی ٹیرف
+    unit: PKR/kWh
+    keywords_en: [agriculture tariff, tubewell tariff, subsidy on electricity]
+    keywords_ur: [زرعی ٹیرف, بجلی سبسڈی]
+  - key: farm_labour
+    label: Farm labour
+    label_ur: زرعی مزدوری
+    unit: PKR/day
+    keywords_en: [farm labour, harvesting cost, picking rate]
+    keywords_ur: [مزدوری, چنائی, کٹائی]
+
+entities:
+  - name: Ministry of National Food Security and Research
+    aliases: [MNFSR, Food Security Ministry]
+    kind: government
+  - name: Pakistan Agricultural Research Council
+    aliases: [PARC]
+    kind: government
+  - name: Punjab Agriculture Department
+    aliases: [Agriculture Department Punjab]
+    kind: government
+  - name: Indus River System Authority
+    aliases: [IRSA]
+    kind: regulator
+  - name: Pakistan Agricultural Storage and Services Corporation
+    aliases: [PASSCO]
+    kind: government
+  - name: Trading Corporation of Pakistan
+    aliases: [TCP]
+    kind: government
+  - name: Fauji Fertilizer Company
+    aliases: [FFC, Fauji Fertilizer]
+    kind: company
+  - name: Engro Fertilizers
+    aliases: [Engro]
+    kind: company
+  - name: Fatima Fertilizer
+    aliases: [Fatima Group]
+    kind: company
+  - name: Pakistan Meteorological Department
+    aliases: [PMD, Met Office]
+    kind: government
+  - name: Economic Coordination Committee
+    aliases: [ECC]
+    kind: government
+    cross_sector: true
+  - name: Pakistan Bureau of Statistics
+    aliases: [PBS]
+    kind: government
+    cross_sector: true
+
+event_types:
+  - key: support_price
+    label: Support price decision
+    insight_category: cost_change
+    phrases_en: [support price, procurement target, minimum price fixed, procurement drive]
+    phrases_ur: [امدادی قیمت, خریداری, سرکاری قیمت]
+  - key: fertiliser_supply
+    label: Fertiliser price or supply
+    insight_category: cost_change
+    phrases_en: [urea price, DAP price, fertiliser shortage, subsidy on fertiliser, black marketing]
+    phrases_ur: [یوریا, کھاد کی قیمت, کھاد کی قلت, سبسڈی]
+  - key: water_or_weather
+    label: Water or weather event
+    insight_category: risk
+    phrases_en: [water shortage, drought, flood, heavy rain, heatwave, crop damage, locust]
+    phrases_ur: [پانی کی قلت, خشک سالی, سیلاب, بارش, فصل کا نقصان, ٹڈی دل]
+  - key: crop_estimate
+    label: Crop estimate or output
+    insight_category: market_trend
+    phrases_en: [crop estimate, production target, bumper crop, yield, sowing area, harvest]
+    phrases_ur: [فصل, پیداوار, کاشت, کٹائی]
+  - key: trade_policy
+    label: Import or export decision
+    insight_category: regulatory_update
+    phrases_en: [export allowed, import of wheat, export ban, quota, duty free import]
+    phrases_ur: [برآمد کی اجازت, درآمد, پابندی, کوٹہ]
+  - key: agri_scheme
+    label: Government scheme or subsidy
+    insight_category: opportunity
+    phrases_en: [kisan card, agriculture package, interest free loan, subsidy scheme, solar tubewell]
+    phrases_ur: [کسان کارڈ, زرعی پیکج, قرض, سبسڈی سکیم]
+
+keywords_en: [agriculture, farmer, crop, wheat, cotton, rice, sugarcane, maize, fertiliser, mandi, harvest, sowing, livestock]
+keywords_ur: [زراعت, کسان, فصل, گندم, کپاس, چاول, گنا, مکئی, کھاد, منڈی, کاشت]

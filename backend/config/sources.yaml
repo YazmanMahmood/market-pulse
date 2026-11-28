@@ -1,0 +1,202 @@
+# Feed registry.
+#
+# Every entry here was fetched and confirmed to return items before it was
+# added. Adding a source is a config change; nothing in code enumerates them.
+#
+# `store_full_text` controls whether the article body is persisted. It is
+# false for every publisher that has not granted permission: for those we keep
+# the title, the publisher's own RSS summary and a link back to the original.
+# See docs/SOURCES.md for the policy and the robots.txt reading behind it.
+
+version: 1
+
+defaults:
+  language: en
+  kind: rss
+  poll_minutes: 30
+  store_full_text: false
+
+sources:
+  # --- Dawn -----------------------------------------------------------------
+  # robots.txt blocks a named list of AI-training crawlers (GPTBot, ClaudeBot,
+  # CCBot, ...) with `Disallow: /`. The `User-agent: *` group is a separate,
+  # permissive group. We are not in the blocked list and we do not train on
+  # the content, but the publisher has signalled it does not want AI use, so
+  # full text stays off and we rely on the syndicated RSS summary only.
+  - key: dawn_business
+    name: Dawn — Business
+    domain: www.dawn.com
+    feed_url: https://www.dawn.com/feeds/business
+    category_hints: [construction, fuel, food]
+    publisher_policy: rss_only
+
+  - key: dawn_home
+    name: Dawn — Home
+    domain: www.dawn.com
+    feed_url: https://www.dawn.com/feeds/home
+    poll_minutes: 45
+    publisher_policy: rss_only
+
+  # --- Business Recorder ----------------------------------------------------
+  # Same robots.txt shape and the same policy as Dawn.
+  - key: brecorder_business_finance
+    name: Business Recorder — Business & Finance
+    domain: www.brecorder.com
+    feed_url: https://www.brecorder.com/feeds/business-finance
+    category_hints: [construction, fuel, food]
+    publisher_policy: rss_only
+
+  - key: brecorder_markets
+    name: Business Recorder — Markets
+    domain: www.brecorder.com
+    feed_url: https://www.brecorder.com/feeds/markets
+    category_hints: [fuel, food]
+    publisher_policy: rss_only
+
+  - key: brecorder_latest
+    name: Business Recorder — Latest News
+    domain: www.brecorder.com
+    feed_url: https://www.brecorder.com/feeds/latest-news
+    poll_minutes: 45
+    publisher_policy: rss_only
+
+  # --- The Express Tribune --------------------------------------------------
+  # robots.txt: `User-agent: *` with an empty Disallow, i.e. nothing blocked.
+  - key: tribune_business
+    name: The Express Tribune — Business
+    domain: tribune.com.pk
+    feed_url: https://tribune.com.pk/feed/business
+    category_hints: [construction, fuel, food]
+    publisher_policy: open
+
+  # --- The News International -----------------------------------------------
+  # robots.txt: `User-agent: *` with an empty Disallow.
+  # Category 4 is Business; 1/2/3 are National/World/Sports and are not polled.
+  - key: thenews_business
+    name: The News International — Business
+    domain: www.thenews.com.pk
+    feed_url: https://www.thenews.com.pk/rss/1/4
+    category_hints: [construction, fuel, food, education]
+    publisher_policy: open
+
+  # --- The Nation -----------------------------------------------------------
+  # robots.txt names GPTBot, ClaudeBot, CCBot, Google-Extended and
+  # PerplexityBot with `Disallow: /`; the `*` group does not block /rss.
+  # Same situation as Dawn, so the same answer: feed only, no bodies.
+  - key: nation_business
+    name: The Nation — Business
+    domain: www.nation.com.pk
+    feed_url: https://www.nation.com.pk/rss/business
+    category_hints: [construction, fuel, food]
+    publisher_policy: rss_only
+
+  # --- Geo News -------------------------------------------------------------
+  # `/rss/1/3` is Business. `/rss/1/1` is Pakistan and `/rss/4/0` is
+  # Entertainment — both were checked by reading the channel title, not by
+  # trusting the number.
+  - key: geo_business
+    name: Geo News — Business
+    domain: www.geo.tv
+    feed_url: https://www.geo.tv/rss/1/3
+    category_hints: [construction, fuel, food]
+    publisher_policy: rss_only
+
+  # --- Pakistan Observer ----------------------------------------------------
+  - key: pakobserver_business
+    name: Pakistan Observer — Business
+    domain: pakobserver.net
+    feed_url: https://pakobserver.net/category/business/feed/
+    category_hints: [construction, fuel, food]
+    poll_minutes: 45
+    publisher_policy: rss_only
+
+  # --- Associated Press of Pakistan -----------------------------------------
+  # The state news agency. Carries official announcements first, which is why
+  # it is polled despite a thin feed.
+  - key: app_business
+    name: Associated Press of Pakistan — Business
+    domain: www.app.com.pk
+    feed_url: https://www.app.com.pk/category/business/feed/
+    category_hints: [construction, fuel, food]
+    poll_minutes: 45
+    publisher_policy: rss_only
+
+  # --- ProPakistani ---------------------------------------------------------
+  # Industry and policy coverage, strongest on telecom, tax and autos.
+  - key: propakistani_business
+    name: ProPakistani — Business
+    domain: propakistani.pk
+    feed_url: https://propakistani.pk/category/business/feed/
+    category_hints: [construction, fuel]
+    poll_minutes: 45
+    publisher_policy: rss_only
+
+  # --- Express (Urdu) -------------------------------------------------------
+  # Urdu matters here: the category files carry `keywords_ur` for every input
+  # and the tagger lowers its minimum term length for Urdu, so these feeds
+  # match without any translation step.
+  - key: express_urdu_business
+    name: Express Urdu — Business
+    domain: www.express.pk
+    feed_url: https://www.express.pk/business/feed/
+    language: ur
+    category_hints: [construction, fuel, food]
+    publisher_policy: rss_only
+
+  # --- UrduPoint ------------------------------------------------------------
+  # General news, not business-only: there is no business feed (the obvious
+  # /rss/business.rss is a 404). Polled hourly because the volume is high and
+  # most of it will not tag.
+  - key: urdupoint_all
+    name: UrduPoint — All news
+    domain: www.urdupoint.com
+    feed_url: https://www.urdupoint.com/rss/urdupoint.rss
+    language: ur
+    poll_minutes: 60
+    publisher_policy: rss_only
+
+  # --- Daily Jang -----------------------------------------------------------
+  # `/rss/1/1` is National news. There is no business feed: `/rss/1/4` is
+  # Sports despite being Business on The News, which shares a parent group.
+  # Checked by channel title, like the rest.
+  - key: jang_national
+    name: Daily Jang — National
+    domain: jang.com.pk
+    feed_url: https://jang.com.pk/rss/1/1
+    language: ur
+    poll_minutes: 60
+    publisher_policy: rss_only
+
+  # --- Official sources (kind: listing) -------------------------------------
+  # These publish no feed, so the page is read directly with the XPath below.
+  # Both hosts answer 404 for robots.txt, which under RFC 9309 means no
+  # restrictions are published. See docs/SOURCES.md for the eight sources on
+  # the original list that are NOT here, and why.
+
+  # FBR's homepage notification ticker. It carries SROs, Finance Act documents
+  # and committee notifications, each linking to a PDF on download1.fbr.gov.pk.
+  # The ticker also carries service announcements that are not market events;
+  # those simply fail to tag and are never shown.
+  - key: fbr_notifications
+    name: Federal Board of Revenue — Notifications
+    domain: www.fbr.gov.pk
+    feed_url: https://www.fbr.gov.pk/
+    kind: listing
+    poll_minutes: 180
+    category_hints: [construction, fuel, food]
+    publisher_policy: rss_only
+    listing:
+      row: '//div[contains(@class,"modern-ticker-content")]//span[.//a[@href]]'
+
+  # Ministry of National Food Security & Research: tender and procurement
+  # notices. Agriculture policy announcements live on the same page.
+  - key: mnfsr_notices
+    name: Ministry of National Food Security & Research — Notices
+    domain: mnfsr.gov.pk
+    feed_url: https://mnfsr.gov.pk/
+    kind: listing
+    poll_minutes: 360
+    category_hints: [food]
+    publisher_policy: rss_only
+    listing:
+      row: '//li[.//div[contains(@class,"task-title")]]'

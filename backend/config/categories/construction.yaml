@@ -1,0 +1,191 @@
+# Adding a category means adding a file like this one. Nothing in the code
+# enumerates categories; the loader reads whatever is in this directory.
+key: construction
+label: Construction & Building Materials
+label_ur: تعمیرات
+description: >-
+  Contractors, builders, developers and building-material traders. Tracks the
+  input costs and public-sector spending that move a project's margin.
+version: 1
+
+# Which collected price categories belong to this industry.
+#
+# Prices are collected once and shared -- a cement rate is the same number
+# for every owner -- so this is what decides whose "Prices & Costs" they
+# appear in. Values must match `material_products.category` as the price
+# collectors write it; anything not listed here is not shown to this
+# industry. Construction is currently the only industry with price
+# collectors, which is why it is the only file with this key.
+price_categories:
+  - cement
+  - steel
+  - aggregate
+  - bricks
+  - tiles
+  - marble
+  - cables
+  - paint
+  - pipes
+  - glass
+
+subcategories:
+  - key: general_contractor
+    label: General contractor
+    label_ur: ٹھیکیدار
+  - key: real_estate_developer
+    label: Real estate developer
+    label_ur: رئیل اسٹیٹ ڈویلپر
+  - key: material_supplier
+    label: Building material supplier
+    label_ur: تعمیراتی سامان کا سپلائر
+  - key: hardware_store
+    label: Hardware store
+    label_ur: ہارڈویئر اسٹور
+  - key: steel_fabricator
+    label: Steel fabrication workshop
+    label_ur: اسٹیل فیبریکیشن
+  - key: interior_finishing
+    label: Interior & finishing
+    label_ur: انٹیریئر اور فنشنگ
+
+# Pre-filled on the onboarding form; the owner edits them.
+key_inputs:
+  - key: cement
+    label: Cement
+    label_ur: سیمنٹ
+    unit: PKR/bag
+    default_selected: true
+    keywords_en: [cement, cement bag, cement price, clinker]
+    keywords_ur: [سیمنٹ, سیمنٹ کی قیمت, کلنکر]
+  - key: steel_rebar
+    label: Steel bar (sariya)
+    label_ur: سریا
+    unit: PKR/tonne
+    default_selected: true
+    keywords_en: [steel bar, rebar, sariya, billet, scrap steel, iron bar]
+    keywords_ur: [سریا, لوہا, بلٹ, اسکریپ]
+  - key: bricks
+    label: Bricks
+    label_ur: اینٹیں
+    unit: PKR/1000
+    default_selected: true
+    keywords_en: [brick, bricks, brick kiln, kiln]
+    keywords_ur: [اینٹ, اینٹیں, بھٹہ, اینٹوں کا بھٹہ]
+  - key: sand_gravel
+    label: Sand & crush
+    label_ur: ریت اور بجری
+    unit: PKR/trolley
+    default_selected: true
+    keywords_en: [sand, gravel, crush, aggregate, bajri]
+    keywords_ur: [ریت, بجری, کرش]
+  - key: labour
+    label: Construction labour
+    label_ur: مزدوری
+    unit: PKR/day
+    default_selected: false
+    keywords_en: [construction labour, daily wage, mazdoor, minimum wage]
+    keywords_ur: [مزدور, مزدوری, دیہاڑی, کم سے کم اجرت]
+  - key: paint
+    label: Paint & chemicals
+    label_ur: پینٹ
+    unit: PKR/litre
+    default_selected: false
+    keywords_en: [paint, emulsion, enamel, coating]
+    keywords_ur: [پینٹ, رنگ]
+  - key: tiles
+    label: Tiles & sanitary
+    label_ur: ٹائلیں
+    unit: PKR/sqft
+    default_selected: false
+    keywords_en: [tiles, ceramic, sanitary ware, marble]
+    keywords_ur: [ٹائل, ٹائلیں, ماربل, سینیٹری]
+  - key: electrical_cable
+    label: Electrical cable
+    label_ur: بجلی کی تار
+    unit: PKR/coil
+    default_selected: false
+    keywords_en: [cable, copper wire, electrical fittings]
+    keywords_ur: [تار, کیبل, تانبا]
+
+# Organisations whose announcements move this market.
+entities:
+  - name: All Pakistan Cement Manufacturers Association
+    aliases: [APCMA]
+    kind: association
+  - name: Lucky Cement
+    aliases: [Lucky Cement Limited]
+    kind: company
+  - name: DG Khan Cement
+    aliases: [D.G. Khan Cement, DGKC]
+    kind: company
+  - name: Maple Leaf Cement
+    aliases: [Maple Leaf]
+    kind: company
+  - name: Fauji Cement
+    aliases: []
+    kind: company
+  - name: Amreli Steels
+    aliases: [Amreli]
+    kind: company
+  - name: Mughal Iron & Steel
+    aliases: [Mughal Steel, MUGHAL]
+    kind: company
+  - name: Agha Steel Industries
+    aliases: [Agha Steel]
+    kind: company
+  - name: National Highway Authority
+    aliases: [NHA]
+    kind: regulator
+  - name: Frontier Works Organization
+    aliases: [FWO]
+    kind: government
+  - name: Capital Development Authority
+    aliases: [CDA]
+    kind: regulator
+  - name: Lahore Development Authority
+    aliases: [LDA]
+    kind: regulator
+  - name: Public Sector Development Programme
+    aliases: [PSDP]
+    kind: programme
+  - name: Pakistan Engineering Council
+    aliases: [PEC]
+    kind: regulator
+
+# Nullable on the event row until the LLM fills it; the rule-based pass only
+# proposes a type when a phrase below matches.
+event_types:
+  - key: input_price_change
+    label: Input price change
+    insight_category: cost_change
+    phrases_en: [price hike, price increase, price cut, prices rise, prices fall, per bag, per tonne]
+    phrases_ur: [قیمت میں اضافہ, قیمت میں کمی, مہنگا, سستا]
+  - key: duty_or_tax_change
+    label: Duty or tax change
+    insight_category: regulatory_update
+    phrases_en: [customs duty, regulatory duty, sales tax, withholding tax, FED, tax exemption]
+    phrases_ur: [ڈیوٹی, ٹیکس, کسٹم ڈیوٹی, سیلز ٹیکس]
+  - key: public_spending
+    label: Public spending or tender
+    insight_category: opportunity
+    phrases_en: [PSDP, development budget, tender, contract awarded, groundbreaking, uplift scheme]
+    phrases_ur: [ترقیاتی بجٹ, ٹینڈر, ٹھیکہ, منصوبہ]
+  - key: supply_disruption
+    label: Supply disruption
+    insight_category: risk
+    phrases_en: [shortage, supply halted, strike, kiln closure, transport strike, gas suspension]
+    phrases_ur: [قلت, ہڑتال, بندش, رکاوٹ]
+  - key: regulation
+    label: Regulation or approval
+    insight_category: regulatory_update
+    phrases_en: [NOC, building bylaws, approval suspended, demolition, illegal construction]
+    phrases_ur: [این او سی, منظوری, غیر قانونی تعمیر]
+  - key: interest_rate
+    label: Financing cost
+    insight_category: market_trend
+    phrases_en: [policy rate, interest rate, KIBOR, housing finance, mortgage]
+    phrases_ur: [شرح سود, پالیسی ریٹ]
+
+# Broad terms that mark an article as relevant to the category at all.
+keywords_en: [construction, builder, contractor, real estate, housing, infrastructure, cement, steel, property]
+keywords_ur: [تعمیرات, تعمیراتی, ٹھیکیدار, رئیل اسٹیٹ, ہاؤسنگ, سیمنٹ, سریا, جائیداد]

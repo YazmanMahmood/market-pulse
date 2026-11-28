@@ -1,0 +1,174 @@
+key: food
+label: Food & Grocery
+label_ur: خوراک
+description: >-
+  Restaurants, bakeries, kiryana stores, wholesalers and food processors.
+  Tracks commodity prices, support prices and trade restrictions.
+version: 1
+
+subcategories:
+  - key: restaurant
+    label: Restaurant / dhaba
+    label_ur: ریسٹورنٹ
+  - key: bakery
+    label: Bakery & sweets
+    label_ur: بیکری
+  - key: kiryana
+    label: Kiryana / grocery store
+    label_ur: کریانہ اسٹور
+  - key: wholesaler
+    label: Wholesaler / commission agent
+    label_ur: آڑھتی
+  - key: food_processor
+    label: Food processing unit
+    label_ur: فوڈ پروسیسنگ
+  - key: dairy_poultry
+    label: Dairy & poultry
+    label_ur: ڈیری اور پولٹری
+  - key: catering
+    label: Catering & events
+    label_ur: کیٹرنگ
+
+key_inputs:
+  - key: wheat_flour
+    label: Wheat flour (atta)
+    label_ur: آٹا
+    unit: PKR/20kg
+    default_selected: true
+    keywords_en: [wheat, flour, atta, wheat flour, support price, chakki]
+    keywords_ur: [گندم, آٹا, چکی, امدادی قیمت]
+  - key: sugar
+    label: Sugar
+    label_ur: چینی
+    unit: PKR/kg
+    default_selected: true
+    keywords_en: [sugar, sugar mills, sugarcane, crushing season]
+    keywords_ur: [چینی, گنا, شوگر ملز, کرشنگ]
+  - key: cooking_oil
+    label: Cooking oil & ghee
+    label_ur: گھی اور تیل
+    unit: PKR/litre
+    default_selected: true
+    keywords_en: [cooking oil, ghee, banaspati, palm oil, edible oil]
+    keywords_ur: [گھی, تیل, بناسپتی, کھانے کا تیل, پام آئل]
+  - key: rice
+    label: Rice
+    label_ur: چاول
+    unit: PKR/kg
+    default_selected: false
+    keywords_en: [rice, basmati, paddy, rice export]
+    keywords_ur: [چاول, باسمتی, دھان]
+  - key: pulses
+    label: Pulses (daal)
+    label_ur: دالیں
+    unit: PKR/kg
+    default_selected: true
+    keywords_en: [pulses, daal, lentils, chana, moong, masoor]
+    keywords_ur: [دال, دالیں, چنا, مونگ, مسور]
+  - key: chicken
+    label: Chicken & eggs
+    label_ur: مرغی اور انڈے
+    unit: PKR/kg
+    default_selected: false
+    keywords_en: [chicken, poultry, broiler, eggs, feed price]
+    keywords_ur: [مرغی, برائلر, انڈے, پولٹری, فیڈ]
+  - key: milk
+    label: Milk & dairy
+    label_ur: دودھ
+    unit: PKR/litre
+    default_selected: false
+    keywords_en: [milk, dairy, milk price, yogurt]
+    keywords_ur: [دودھ, ڈیری, دہی]
+  - key: vegetables
+    label: Vegetables
+    label_ur: سبزیاں
+    unit: PKR/kg
+    default_selected: false
+    keywords_en: [onion, tomato, potato, vegetables, sabzi mandi]
+    keywords_ur: [پیاز, ٹماٹر, آلو, سبزی, سبزی منڈی]
+  - key: lpg_commercial
+    label: Cooking gas
+    label_ur: گیس
+    unit: PKR/kg
+    default_selected: false
+    keywords_en: [LPG, gas cylinder, gas load shedding]
+    keywords_ur: [گیس, سلنڈر, گیس لوڈشیڈنگ]
+
+entities:
+  - name: Pakistan Agricultural Storage & Services Corporation
+    aliases: [PASSCO]
+    kind: government
+  - name: Trading Corporation of Pakistan
+    aliases: [TCP]
+    kind: government
+  - name: Utility Stores Corporation
+    aliases: [USC, Utility Stores]
+    kind: government
+  - name: Pakistan Sugar Mills Association
+    aliases: [PSMA]
+    kind: association
+  - name: Pakistan Flour Mills Association
+    aliases: [PFMA]
+    kind: association
+  - name: Pakistan Poultry Association
+    aliases: [PPA]
+    kind: association
+  - name: Rice Exporters Association of Pakistan
+    aliases: [REAP]
+    kind: association
+  - name: Pakistan Bureau of Statistics
+    aliases: [PBS]
+    kind: government
+    cross_sector: true
+  - name: Ministry of National Food Security
+    aliases: [Food Security Ministry, MNFSR]
+    kind: government
+  - name: Punjab Food Authority
+    aliases: [PFA]
+    kind: regulator
+  - name: Sindh Food Authority
+    aliases: [SFA]
+    kind: regulator
+  - name: Competition Commission of Pakistan
+    aliases: [CCP]
+    kind: regulator
+    cross_sector: true
+  - name: Economic Coordination Committee
+    aliases: [ECC]
+    kind: government
+    cross_sector: true
+
+event_types:
+  - key: commodity_price_change
+    label: Commodity price change
+    insight_category: cost_change
+    phrases_en: [price per kg, retail price, wholesale rate, price hike, price cut, mandi rate]
+    phrases_ur: [قیمت, فی کلو, مہنگا, سستا, منڈی ریٹ, نرخ]
+  - key: support_price
+    label: Support or official price
+    insight_category: regulatory_update
+    phrases_en: [support price, official rate, price list issued, notified rate, price control]
+    phrases_ur: [امدادی قیمت, سرکاری نرخ, نرخ نامہ, قیمت مقرر]
+  - key: trade_restriction
+    label: Import or export decision
+    insight_category: risk
+    phrases_en: [export ban, import allowed, duty free import, quota, export permission]
+    phrases_ur: [برآمد پر پابندی, درآمد, کوٹہ, اجازت]
+  - key: supply_shortage
+    label: Shortage or hoarding
+    insight_category: risk
+    phrases_en: [shortage, hoarding, artificial shortage, stocks seized, crisis]
+    phrases_ur: [قلت, ذخیرہ اندوزی, بحران, مصنوعی قلت]
+  - key: enforcement
+    label: Inspection or enforcement
+    insight_category: regulatory_update
+    phrases_en: [price magistrate, fined, sealed, crackdown, inspection, food authority]
+    phrases_ur: [جرمانہ, سیل, کریک ڈاؤن, چھاپہ, فوڈ اتھارٹی]
+  - key: input_cost
+    label: Input or utility cost
+    insight_category: cost_change
+    phrases_en: [fuel price, electricity tariff, gas tariff, transport cost, packaging cost]
+    phrases_ur: [بجلی, گیس, ٹرانسپورٹ, پٹرول]
+
+keywords_en: [food, grocery, restaurant, bakery, wheat, sugar, flour, commodity, mandi, kiryana]
+keywords_ur: [خوراک, کھانا, کریانہ, ریسٹورنٹ, بیکری, گندم, چینی, آٹا, منڈی, اشیائے خوردونوش]

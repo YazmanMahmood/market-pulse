@@ -1,0 +1,151 @@
+key: technology
+label: Technology & IT Services
+label_ur: ٹیکنالوجی
+description: >-
+  Software houses, IT exporters, telecom resellers, fintech and ISPs.
+  Tracks the export-remittance rules, bandwidth and device costs, and the
+  regulatory decisions that affect how a Pakistani tech firm gets paid.
+version: 1
+
+subcategories:
+  - key: software_house
+    label: Software house / IT services
+    label_ur: سافٹ ویئر ہاؤس
+  - key: it_export
+    label: IT export & freelancing
+    label_ur: آئی ٹی ایکسپورٹ
+  - key: fintech
+    label: Fintech & payments
+    label_ur: فن ٹیک
+  - key: isp_telecom
+    label: ISP & telecom services
+    label_ur: انٹرنیٹ اور ٹیلی کام
+  - key: ecommerce_tech
+    label: E-commerce platform
+    label_ur: ای کامرس
+  - key: hardware_retail
+    label: IT hardware & devices
+    label_ur: کمپیوٹر ہارڈ ویئر
+
+key_inputs:
+  - key: bandwidth
+    label: Bandwidth & connectivity
+    label_ur: انٹرنیٹ بینڈوتھ
+    unit: PKR/Mbps
+    default_selected: true
+    keywords_en: [bandwidth, internet, fibre, submarine cable, connectivity, internet outage]
+    keywords_ur: [انٹرنیٹ, بینڈوتھ, فائبر, انٹرنیٹ بندش]
+  - key: it_export_remittance
+    label: IT export remittances
+    label_ur: آئی ٹی برآمدات
+    unit: USD
+    default_selected: true
+    keywords_en: [IT exports, remittances, exporters retention account, SBP circular, dollar inflow]
+    keywords_ur: [آئی ٹی برآمدات, ترسیلات, ڈالر]
+  - key: cloud_costs
+    label: Cloud & software licences
+    label_ur: کلاؤڈ اخراجات
+    unit: USD/month
+    keywords_en: [cloud, AWS, Azure, SaaS licence, dollar payment, card payment limit]
+    keywords_ur: [کلاؤڈ, لائسنس, ڈالر ادائیگی]
+  - key: tech_salaries
+    label: Engineering salaries
+    label_ur: تنخواہیں
+    unit: PKR/month
+    default_selected: true
+    keywords_en: [IT salaries, developer salary, attrition, brain drain, hiring]
+    keywords_ur: [تنخواہ, بھرتی, ملازمت]
+  - key: devices_import
+    label: Laptops & device imports
+    label_ur: ڈیوائسز کی درآمد
+    unit: percent
+    keywords_en: [laptop import, device duty, customs on IT equipment, mobile import]
+    keywords_ur: [لیپ ٹاپ, درآمد, ڈیوٹی]
+  - key: tax_it
+    label: Tax regime for IT
+    label_ur: آئی ٹی ٹیکس
+    unit: percent
+    default_selected: true
+    keywords_en: [IT tax exemption, final tax regime, PSEB registration, tax credit, freelancer tax]
+    keywords_ur: [ٹیکس چھوٹ, ٹیکس, رجسٹریشن]
+  - key: electricity_tech
+    label: Office power & backup
+    label_ur: بجلی
+    unit: PKR/kWh
+    keywords_en: [electricity tariff, load shedding, generator, solar]
+    keywords_ur: [بجلی, لوڈشیڈنگ, جنریٹر]
+
+entities:
+  - name: Pakistan Software Export Board
+    aliases: [PSEB]
+    kind: government
+  - name: Pakistan Software Houses Association
+    aliases: [P@SHA, PASHA]
+    kind: association
+  - name: Pakistan Telecommunication Authority
+    aliases: [PTA]
+    kind: regulator
+  - name: Ministry of Information Technology and Telecommunication
+    aliases: [MoITT, IT Ministry]
+    kind: government
+  - name: State Bank of Pakistan
+    aliases: [SBP]
+    kind: regulator
+    cross_sector: true
+  - name: Ignite National Technology Fund
+    aliases: [Ignite]
+    kind: government
+  - name: Special Technology Zones Authority
+    aliases: [STZA]
+    kind: government
+  - name: Systems Limited
+    aliases: [Systems Ltd]
+    kind: company
+  - name: NETSOL Technologies
+    aliases: [NETSOL]
+    kind: company
+  - name: Jazz
+    aliases: [Mobilink, Jazz Pakistan]
+    kind: company
+  - name: Pakistan Telecommunication Company Limited
+    aliases: [PTCL]
+    kind: company
+  - name: Federal Board of Revenue
+    aliases: [FBR]
+    kind: regulator
+    cross_sector: true
+
+event_types:
+  - key: it_policy
+    label: IT or tax policy change
+    insight_category: regulatory_update
+    phrases_en: [IT policy, tax exemption, final tax regime, PSEB, STZA, incentive for IT]
+    phrases_ur: [آئی ٹی پالیسی, ٹیکس چھوٹ, مراعات]
+  - key: connectivity_event
+    label: Connectivity disruption
+    insight_category: risk
+    phrases_en: [internet outage, submarine cable fault, internet suspended, slow internet, VPN restriction]
+    phrases_ur: [انٹرنیٹ بندش, سست انٹرنیٹ, فالٹ]
+  - key: export_trend
+    label: IT export trend
+    insight_category: market_trend
+    phrases_en: [IT exports, export figures, remittances rose, dollar inflows, PSEB data]
+    phrases_ur: [آئی ٹی برآمدات, ترسیلات زر]
+  - key: investment_tech
+    label: Funding or new facility
+    insight_category: opportunity
+    phrases_en: [raised funding, investment, new office, technology park, incubator, data centre]
+    phrases_ur: [سرمایہ کاری, فنڈنگ, نیا دفتر, ٹیکنالوجی پارک]
+  - key: payment_rules
+    label: Payment and banking rules
+    insight_category: regulatory_update
+    phrases_en: [SBP circular, exporters retention, Payoneer, freelancer account, dollar card limit]
+    phrases_ur: [اسٹیٹ بینک, اکاؤنٹ, ادائیگی]
+  - key: telecom_regulation
+    label: Telecom or spectrum decision
+    insight_category: regulatory_update
+    phrases_en: [spectrum auction, PTA notice, licence renewal, 5G, SIM blocking]
+    phrases_ur: [سپیکٹرم, پی ٹی اے, لائسنس, فائیو جی]
+
+keywords_en: [technology, software, IT, information technology, startup, fintech, telecom, internet, SaaS, developer, data centre]
+keywords_ur: [ٹیکنالوجی, سافٹ ویئر, آئی ٹی, انٹرنیٹ, سٹارٹ اپ, ٹیلی کام]

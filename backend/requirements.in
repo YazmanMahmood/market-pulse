@@ -1,0 +1,22 @@
+# Direct dependencies. Pinned versions live in requirements.txt (make lock).
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+sqlalchemy
+alembic
+psycopg[binary]
+pgvector
+argon2-cffi
+pyjwt
+cryptography
+python-multipart
+pyyaml
+httpx
+feedparser
+trafilatura
+apscheduler
+pandas
+openpyxl
+rapidfuzz
+email-validator

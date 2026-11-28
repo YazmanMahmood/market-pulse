@@ -1,0 +1,164 @@
+key: fuel
+label: Fuel & Energy
+label_ur: ایندھن
+description: >-
+  Petrol pumps, fuel traders, transporters and anyone whose cost base moves
+  with the OGRA price notification.
+version: 1
+
+subcategories:
+  - key: petrol_pump
+    label: Petrol pump / filling station
+    label_ur: پٹرول پمپ
+  - key: fuel_distributor
+    label: Fuel distributor
+    label_ur: ایندھن ڈسٹری بیوٹر
+  - key: lpg_dealer
+    label: LPG dealer
+    label_ur: ایل پی جی ڈیلر
+  - key: cng_station
+    label: CNG station
+    label_ur: سی این جی اسٹیشن
+  - key: transport_fleet
+    label: Transport / logistics fleet
+    label_ur: ٹرانسپورٹ
+  - key: generator_power
+    label: Generators & backup power
+    label_ur: جنریٹر
+
+key_inputs:
+  - key: petrol
+    label: Petrol (MS)
+    label_ur: پٹرول
+    unit: PKR/litre
+    default_selected: true
+    keywords_en: [petrol, motor spirit, MS petrol, petrol price]
+    keywords_ur: [پٹرول, پٹرول کی قیمت]
+  - key: diesel
+    label: High speed diesel
+    label_ur: ڈیزل
+    unit: PKR/litre
+    default_selected: true
+    keywords_en: [diesel, high speed diesel, HSD, light diesel]
+    keywords_ur: [ڈیزل, ہائی سپیڈ ڈیزل]
+  - key: lpg
+    label: LPG
+    label_ur: ایل پی جی
+    unit: PKR/kg
+    default_selected: true
+    keywords_en: [LPG, liquefied petroleum gas, gas cylinder, domestic cylinder]
+    keywords_ur: [ایل پی جی, گیس سلنڈر, سلنڈر]
+  - key: cng
+    label: CNG
+    label_ur: سی این جی
+    unit: PKR/kg
+    default_selected: false
+    keywords_en: [CNG, compressed natural gas, CNG stations]
+    keywords_ur: [سی این جی, گیس]
+  - key: kerosene
+    label: Kerosene
+    label_ur: مٹی کا تیل
+    unit: PKR/litre
+    default_selected: false
+    keywords_en: [kerosene, SKO]
+    keywords_ur: [مٹی کا تیل, کیروسین]
+  - key: furnace_oil
+    label: Furnace oil
+    label_ur: فرنس آئل
+    unit: PKR/tonne
+    default_selected: false
+    keywords_en: [furnace oil, FO, residual fuel oil]
+    keywords_ur: [فرنس آئل]
+  - key: lubricants
+    label: Lubricants
+    label_ur: لبریکنٹس
+    unit: PKR/litre
+    default_selected: false
+    keywords_en: [lubricant, engine oil, motor oil]
+    keywords_ur: [انجن آئل, لبریکنٹ]
+  - key: electricity_tariff
+    label: Electricity tariff
+    label_ur: بجلی کا ٹیرف
+    unit: PKR/unit
+    default_selected: false
+    keywords_en: [electricity tariff, per unit, fuel adjustment, FCA, NEPRA tariff]
+    keywords_ur: [بجلی کا ٹیرف, فی یونٹ, بجلی مہنگی]
+
+entities:
+  - name: Oil & Gas Regulatory Authority
+    aliases: [OGRA]
+    kind: regulator
+  - name: Pakistan State Oil
+    aliases: [PSO]
+    kind: company
+  - name: Shell Pakistan
+    aliases: [Shell]
+    kind: company
+  - name: Attock Petroleum
+    aliases: [APL, Attock Petroleum Limited]
+    kind: company
+  - name: Total Parco
+    aliases: [TotalEnergies Parco, Total PARCO]
+    kind: company
+  - name: Cnergyico
+    aliases: [Byco, Cnergyico Pk]
+    kind: company
+  - name: Oil Companies Advisory Council
+    aliases: [OCAC]
+    kind: association
+  - name: Oil Marketing Companies
+    aliases: [OMCs, OMC]
+    kind: association
+  - name: Ministry of Energy (Petroleum Division)
+    aliases: [Petroleum Division, Ministry of Energy]
+    kind: government
+  - name: Sui Northern Gas Pipelines
+    aliases: [SNGPL]
+    kind: company
+  - name: Sui Southern Gas Company
+    aliases: [SSGC]
+    kind: company
+  - name: National Electric Power Regulatory Authority
+    aliases: [NEPRA]
+    kind: regulator
+  - name: All Pakistan CNG Association
+    aliases: [APCNGA]
+    kind: association
+  - name: Petroleum Dealers Association
+    aliases: [PPDA, Pakistan Petroleum Dealers Association]
+    kind: association
+
+event_types:
+  - key: price_notification
+    label: Price notification
+    insight_category: cost_change
+    phrases_en: [price notification, fortnightly review, new prices, prices revised, effective from, ex-depot]
+    phrases_ur: [نئی قیمتیں, قیمتوں کا اعلان, نظرثانی, اضافہ, کمی]
+  - key: levy_or_tax_change
+    label: Levy or tax change
+    insight_category: regulatory_update
+    phrases_en: [petroleum levy, PDL, sales tax on petroleum, GST on fuel, carbon levy]
+    phrases_ur: [پٹرولیم لیوی, ٹیکس, جی ایس ٹی]
+  - key: supply_disruption
+    label: Supply disruption
+    insight_category: risk
+    phrases_en: [fuel shortage, dry pumps, supply suspended, refinery shutdown, tanker strike]
+    phrases_ur: [قلت, پٹرول کی قلت, ہڑتال, بندش, ٹینکر ہڑتال]
+  - key: margin_change
+    label: Dealer margin change
+    insight_category: cost_change
+    phrases_en: [dealer margin, OMC margin, commission increased, margin revised]
+    phrases_ur: [ڈیلر مارجن, کمیشن]
+  - key: exchange_rate
+    label: Exchange rate or crude move
+    insight_category: market_trend
+    phrases_en: [rupee depreciation, dollar rate, Brent, crude oil prices, import bill]
+    phrases_ur: [ڈالر, روپے کی قدر, خام تیل]
+  - key: regulation
+    label: Licensing or regulation
+    insight_category: regulatory_update
+    phrases_en: [licence suspended, OGRA action, storage requirement, sealed, illegal sale]
+    phrases_ur: [لائسنس, سیل, کارروائی, غیر قانونی]
+
+keywords_en: [fuel, petrol, diesel, petroleum, LPG, CNG, OGRA, refinery, filling station, energy]
+keywords_ur: [ایندھن, پٹرول, ڈیزل, پٹرولیم, ایل پی جی, سی این جی, ریفائنری, پمپ]

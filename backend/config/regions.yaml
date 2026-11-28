@@ -1,0 +1,221 @@
+# Regions a business can operate in. Keys are stable identifiers: they are
+# written into business_regions rows and matched against article text, so
+# renaming one is a data migration, not a label change.
+version: 1
+
+provinces:
+  - key: punjab
+    label: Punjab
+    label_ur: پنجاب
+    aliases: [Punjab]
+  - key: sindh
+    label: Sindh
+    label_ur: سندھ
+    aliases: [Sindh]
+  - key: kp
+    label: Khyber Pakhtunkhwa
+    label_ur: خیبر پختونخوا
+    aliases: [Khyber Pakhtunkhwa, KPK, KP, Khyber-Pakhtunkhwa]
+  - key: balochistan
+    label: Balochistan
+    label_ur: بلوچستان
+    aliases: [Balochistan, Baluchistan]
+  - key: gb
+    label: Gilgit-Baltistan
+    label_ur: گلگت بلتستان
+    aliases: [Gilgit-Baltistan, Gilgit Baltistan, GB]
+  - key: ajk
+    label: Azad Jammu & Kashmir
+    label_ur: آزاد جموں و کشمیر
+    aliases: [Azad Kashmir, AJK, Azad Jammu and Kashmir]
+  - key: ict
+    label: Islamabad Capital Territory
+    label_ur: اسلام آباد
+    aliases: [Islamabad Capital Territory, ICT]
+
+cities:
+  - key: karachi
+    label: Karachi
+    label_ur: کراچی
+    province: sindh
+  - key: lahore
+    label: Lahore
+    label_ur: لاہور
+    province: punjab
+  - key: faisalabad
+    label: Faisalabad
+    label_ur: فیصل آباد
+    province: punjab
+  - key: rawalpindi
+    label: Rawalpindi
+    label_ur: راولپنڈی
+    province: punjab
+  - key: islamabad
+    label: Islamabad
+    label_ur: اسلام آباد
+    province: ict
+  - key: multan
+    label: Multan
+    label_ur: ملتان
+    province: punjab
+  - key: gujranwala
+    label: Gujranwala
+    label_ur: گوجرانوالہ
+    province: punjab
+  - key: sialkot
+    label: Sialkot
+    label_ur: سیالکوٹ
+    province: punjab
+  - key: sargodha
+    label: Sargodha
+    label_ur: سرگودھا
+    province: punjab
+  - key: bahawalpur
+    label: Bahawalpur
+    label_ur: بہاولپور
+    province: punjab
+  - key: peshawar
+    label: Peshawar
+    label_ur: پشاور
+    province: kp
+  - key: mardan
+    label: Mardan
+    label_ur: مردان
+    province: kp
+  - key: abbottabad
+    label: Abbottabad
+    label_ur: ایبٹ آباد
+    province: kp
+  - key: quetta
+    label: Quetta
+    label_ur: کوئٹہ
+    province: balochistan
+  - key: gwadar
+    label: Gwadar
+    label_ur: گوادر
+    province: balochistan
+  - key: hyderabad
+    label: Hyderabad
+    label_ur: حیدرآباد
+    province: sindh
+  - key: sukkur
+    label: Sukkur
+    label_ur: سکھر
+    province: sindh
+  - key: larkana
+    label: Larkana
+    label_ur: لاڑکانہ
+    province: sindh
+  - key: gilgit
+    label: Gilgit
+    label_ur: گلگت
+    province: gb
+  - key: muzaffarabad
+    label: Muzaffarabad
+    label_ur: مظفرآباد
+    province: ajk
+
+# ---------------------------------------------------------------------------
+# Foreign-story markers.
+#
+# Every source in the registry is a Pakistani outlet, and each of them carries
+# world news alongside domestic coverage. Those wire stories mention the same
+# commodities as local ones, so without this list the feed fills with items a
+# Karachi contractor cannot act on: a general strike in Spain tagged as
+# construction because it mentions housing, Sri Lankan equities tagged because
+# they mention real estate.
+#
+# A story is treated as foreign when one of these appears in the HEADLINE and
+# nothing Pakistani appears anywhere in it. The Pakistani side of that test is
+# not a list — it is any province, city or alias above, any entity from the
+# category configs, or the word Pakistan itself.
+#
+# Erring towards keeping a story is deliberate: a false negative here hides
+# real intelligence, while a false positive only leaves noise in the feed.
+foreign_markers:
+  # Countries and demonyms that routinely head wire copy on these feeds.
+  - afghan
+  - afghanistan
+  - america
+  - american
+  - argentina
+  - australia
+  - australian
+  - bangladesh
+  - bangladeshi
+  - brazil
+  - britain
+  - british
+  - canada
+  - canadian
+  - china
+  - chinese
+  - egypt
+  - european union
+  - france
+  - french
+  - german
+  - germany
+  - greece
+  - india
+  - indian
+  - indonesia
+  - iran
+  - iranian
+  - iraq
+  - ireland
+  - israel
+  - israeli
+  - italy
+  - japan
+  - japanese
+  - korea
+  - korean
+  - kuwait
+  - malaysia
+  - mexico
+  - nepal
+  - netherlands
+  - nigeria
+  - oman
+  - philippines
+  - poland
+  - qatar
+  - russia
+  - russian
+  - saudi
+  - saudi arabia
+  - singapore
+  - spain
+  - spaniards
+  - spanish
+  - sri lanka
+  - sri lankan
+  - switzerland
+  - taiwan
+  - thailand
+  - turkey
+  - turkiye
+  - ukraine
+  - united states
+  - vietnam
+  # Foreign cities and markets that stand in for a country in a headline.
+  - beijing
+  - berlin
+  - brussels
+  - dubai
+  - frankfurt
+  - hong kong
+  - london
+  - moscow
+  - mumbai
+  - new delhi
+  - new york
+  - paris
+  - riyadh
+  - shanghai
+  - singapore
+  - tehran
+  - tokyo
+  - wall street
+  - washington

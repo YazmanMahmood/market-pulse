@@ -1,0 +1,181 @@
+# Adding a category means adding a file like this one. Nothing in the code
+# enumerates categories; the loader reads whatever is in this directory.
+key: transport
+label: Transport & Logistics
+label_ur: ٹرانسپورٹ اور لاجسٹکس
+description: >-
+  Goods transporters, fleet owners, freight forwarders, courier and
+  warehousing operators. Tracks the fuel, tyre, toll and regulatory costs
+  that move a load's margin, and the road projects that change its routes.
+version: 1
+
+subcategories:
+  - key: goods_transporter
+    label: Goods transporter / fleet owner
+    label_ur: مال بردار ٹرانسپورٹر
+  - key: freight_forwarder
+    label: Freight forwarder
+    label_ur: فریٹ فارورڈر
+  - key: courier_logistics
+    label: Courier & last-mile delivery
+    label_ur: کورئیر اور ڈیلیوری
+  - key: warehousing
+    label: Warehousing & cold chain
+    label_ur: ویئر ہاؤسنگ
+  - key: passenger_transport
+    label: Passenger transport
+    label_ur: مسافر ٹرانسپورٹ
+  - key: customs_clearing
+    label: Customs clearing agent
+    label_ur: کسٹم کلیئرنگ ایجنٹ
+
+key_inputs:
+  - key: high_speed_diesel
+    label: High speed diesel
+    label_ur: ہائی سپیڈ ڈیزل
+    unit: PKR/litre
+    default_selected: true
+    keywords_en: [diesel, high speed diesel, HSD, diesel price]
+    keywords_ur: [ڈیزل, ہائی سپیڈ ڈیزل, ڈیزل کی قیمت]
+  - key: petrol
+    label: Petrol
+    label_ur: پٹرول
+    unit: PKR/litre
+    default_selected: true
+    keywords_en: [petrol, motor spirit, petrol price]
+    keywords_ur: [پٹرول, پٹرول کی قیمت]
+  - key: tyres
+    label: Tyres & tubes
+    label_ur: ٹائر
+    unit: PKR/tyre
+    default_selected: true
+    keywords_en: [tyre, tyres, truck tyre, retreading]
+    keywords_ur: [ٹائر, ٹائرز]
+  - key: lubricants
+    label: Engine oil & lubricants
+    label_ur: انجن آئل
+    unit: PKR/litre
+    keywords_en: [engine oil, lubricants, motor oil]
+    keywords_ur: [انجن آئل, لبریکنٹ]
+  - key: toll_charges
+    label: Motorway & toll charges
+    label_ur: ٹول ٹیکس
+    unit: PKR/trip
+    default_selected: true
+    keywords_en: [toll, toll tax, motorway charges, NHA toll]
+    keywords_ur: [ٹول, ٹول ٹیکس, موٹروے]
+  - key: vehicle_purchase
+    label: Trucks & commercial vehicles
+    label_ur: ٹرک اور گاڑیاں
+    unit: PKR/unit
+    keywords_en: [truck price, prime mover, commercial vehicle, Hino, Isuzu]
+    keywords_ur: [ٹرک, گاڑی کی قیمت]
+  - key: freight_rate
+    label: Freight rates
+    label_ur: کرایہ
+    unit: PKR/tonne-km
+    default_selected: true
+    keywords_en: [freight rate, goods transport fare, per tonne rate, trucking rate]
+    keywords_ur: [کرایہ, مال کا کرایہ, فریٹ]
+  - key: driver_wages
+    label: Driver & crew wages
+    label_ur: ڈرائیور کی اجرت
+    unit: PKR/month
+    keywords_en: [driver wages, minimum wage, crew salary]
+    keywords_ur: [ڈرائیور, اجرت, تنخواہ]
+  - key: vehicle_tax
+    label: Token tax & route permits
+    label_ur: ٹوکن ٹیکس
+    unit: PKR/year
+    keywords_en: [token tax, route permit, fitness certificate, vehicle registration]
+    keywords_ur: [ٹوکن ٹیکس, پرمٹ, رجسٹریشن]
+  - key: axle_load
+    label: Axle load limits
+    label_ur: ایکسل لوڈ
+    unit: tonnes
+    keywords_en: [axle load, overloading, weight limit, NHA axle]
+    keywords_ur: [ایکسل لوڈ, اوورلوڈنگ, وزن کی حد]
+
+entities:
+  - name: National Highway Authority
+    aliases: [NHA]
+    kind: government
+  - name: National Highways & Motorway Police
+    aliases: [NH&MP, Motorway Police]
+    kind: government
+  - name: Pakistan Railways
+    aliases: [Railways]
+    kind: government
+  - name: Goods Transport Association
+    aliases: [All Pakistan Goods Transport Association, APGTA]
+    kind: association
+  - name: Pakistan International Freight Forwarders Association
+    aliases: [PIFFA]
+    kind: association
+  - name: Karachi Port Trust
+    aliases: [KPT]
+    kind: government
+  - name: Port Qasim Authority
+    aliases: [PQA, Port Qasim]
+    kind: government
+  - name: Gwadar Port Authority
+    aliases: [GPA, Gwadar Port]
+    kind: government
+  - name: Frontier Works Organization
+    aliases: [FWO]
+    kind: company
+  - name: National Logistics Cell
+    aliases: [NLC]
+    kind: company
+  - name: TCS
+    aliases: [TCS Courier]
+    kind: company
+  - name: Leopards Courier
+    aliases: [Leopards]
+    kind: company
+  - name: Daewoo Express
+    aliases: [Daewoo]
+    kind: company
+  - name: Federal Board of Revenue
+    aliases: [FBR]
+    kind: regulator
+    cross_sector: true
+  - name: Pakistan Bureau of Statistics
+    aliases: [PBS]
+    kind: government
+    cross_sector: true
+
+event_types:
+  - key: fuel_price_change
+    label: Fuel price change
+    insight_category: cost_change
+    phrases_en: [diesel price, petrol price, price notification, fortnightly review, ex-depot]
+    phrases_ur: [ڈیزل کی قیمت, پٹرول کی قیمت, نئی قیمتیں]
+  - key: road_project
+    label: Road or corridor project
+    insight_category: opportunity
+    phrases_en: [motorway, expressway, bypass, interchange, dualisation, road project, corridor]
+    phrases_ur: [موٹروے, شاہراہ, بائی پاس, انٹرچینج, سڑک منصوبہ]
+  - key: toll_change
+    label: Toll or tax change
+    insight_category: cost_change
+    phrases_en: [toll increased, toll revised, token tax, route permit fee]
+    phrases_ur: [ٹول میں اضافہ, ٹوکن ٹیکس, پرمٹ فیس]
+  - key: strike_or_disruption
+    label: Strike or route disruption
+    insight_category: risk
+    phrases_en: [transporters strike, wheel jam, road closed, protest, blockade, goods transport strike]
+    phrases_ur: [ہڑتال, پہیہ جام, سڑک بند, احتجاج]
+  - key: axle_enforcement
+    label: Axle load enforcement
+    insight_category: regulatory_update
+    phrases_en: [axle load, overloading fine, weight limit enforced, vehicle impounded]
+    phrases_ur: [ایکسل لوڈ, اوورلوڈنگ, جرمانہ]
+  - key: freight_demand
+    label: Freight demand shift
+    insight_category: market_trend
+    phrases_en: [freight rates, cargo volume, container traffic, port congestion, trade volume]
+    phrases_ur: [کرایہ, کارگو, کنٹینر, بندرگاہ]
+
+keywords_en: [transport, logistics, freight, trucking, haulage, courier, cargo, fleet, motorway, shipment, consignment]
+keywords_ur: [ٹرانسپورٹ, لاجسٹکس, مال برداری, ٹرک, کارگو, کرایہ, موٹروے, کھیپ]

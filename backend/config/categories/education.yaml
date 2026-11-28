@@ -1,0 +1,148 @@
+key: education
+label: Education
+label_ur: تعلیم
+description: >-
+  Private schools, academies, tuition centres and education suppliers. Tracks
+  fee regulation, board decisions, closures and the cost of running a campus.
+version: 1
+
+subcategories:
+  - key: private_school
+    label: Private school
+    label_ur: پرائیویٹ اسکول
+  - key: tuition_academy
+    label: Tuition centre / academy
+    label_ur: اکیڈمی
+  - key: college
+    label: College / higher secondary
+    label_ur: کالج
+  - key: vocational
+    label: Vocational & technical training
+    label_ur: ووکیشنل ٹریننگ
+  - key: bookshop
+    label: Bookshop & stationery
+    label_ur: کتب فروش
+  - key: edtech
+    label: Online / edtech
+    label_ur: آن لائن تعلیم
+
+key_inputs:
+  - key: teacher_salaries
+    label: Teacher salaries
+    label_ur: اساتذہ کی تنخواہ
+    unit: PKR/month
+    default_selected: true
+    keywords_en: [teacher salary, pay scale, minimum wage, salary increase, service structure]
+    keywords_ur: [تنخواہ, اساتذہ کی تنخواہ, تنخواہوں میں اضافہ, کم سے کم اجرت]
+  - key: textbooks
+    label: Textbooks & curriculum
+    label_ur: نصابی کتب
+    unit: PKR/set
+    default_selected: true
+    keywords_en: [textbook, curriculum, textbook board, book price, single national curriculum]
+    keywords_ur: [نصاب, کتابیں, نصابی کتب, ٹیکسٹ بک بورڈ]
+  - key: stationery
+    label: Stationery & printing
+    label_ur: اسٹیشنری
+    unit: PKR/unit
+    default_selected: false
+    keywords_en: [stationery, paper price, printing cost, notebooks]
+    keywords_ur: [اسٹیشنری, کاغذ, کاپیاں, پرنٹنگ]
+  - key: utilities
+    label: Electricity & gas
+    label_ur: بجلی اور گیس
+    unit: PKR/month
+    default_selected: true
+    keywords_en: [electricity tariff, load shedding, gas bill, utility bills]
+    keywords_ur: [بجلی, لوڈشیڈنگ, گیس, بل]
+  - key: rent
+    label: Building rent
+    label_ur: کرایہ
+    unit: PKR/month
+    default_selected: false
+    keywords_en: [rent, commercial rent, property rent]
+    keywords_ur: [کرایہ, کرائے میں اضافہ]
+  - key: transport
+    label: School transport
+    label_ur: اسکول ٹرانسپورٹ
+    unit: PKR/month
+    default_selected: false
+    keywords_en: [school van, transport fare, diesel price, fuel cost]
+    keywords_ur: [وین, کرایہ, ڈیزل, ٹرانسپورٹ]
+  - key: uniforms
+    label: Uniforms
+    label_ur: یونیفارم
+    unit: PKR/set
+    default_selected: false
+    keywords_en: [uniform, school uniform, cloth price]
+    keywords_ur: [یونیفارم, وردی, کپڑا]
+
+entities:
+  - name: Higher Education Commission
+    aliases: [HEC]
+    kind: regulator
+  - name: Punjab Curriculum & Textbook Board
+    aliases: [PCTB]
+    kind: regulator
+  - name: Sindh Textbook Board
+    aliases: [STB]
+    kind: regulator
+  - name: Private Educational Institutions Regulatory Authority
+    aliases: [PEIRA]
+    kind: regulator
+  - name: Punjab Private Schools Regulatory Authority
+    aliases: [PSRA]
+    kind: regulator
+  - name: Directorate of Private Institutions Sindh
+    aliases: [DIPS]
+    kind: regulator
+  - name: All Pakistan Private Schools Federation
+    aliases: [APPSF, Private Schools Federation]
+    kind: association
+  - name: Board of Intermediate & Secondary Education
+    aliases: [BISE]
+    kind: regulator
+  - name: Federal Board of Intermediate and Secondary Education
+    aliases: [FBISE]
+    kind: regulator
+  - name: Ministry of Federal Education
+    aliases: [Federal Education Ministry]
+    kind: government
+  - name: Punjab School Education Department
+    aliases: [SED Punjab, School Education Department]
+    kind: government
+
+event_types:
+  - key: fee_regulation
+    label: Fee regulation
+    insight_category: regulatory_update
+    phrases_en: [fee increase, fee cap, fee regulation, tuition fee, refund ordered, fee hike banned]
+    phrases_ur: [فیس, فیس میں اضافہ, فیس واپس, فیس پر پابندی]
+  - key: closure_or_calendar
+    label: Closure or calendar change
+    insight_category: risk
+    phrases_en: [schools closed, holidays announced, summer vacation, smog closure, winter vacation, reopening]
+    phrases_ur: [اسکول بند, چھٹیاں, تعطیلات, سموگ, دوبارہ کھلیں]
+  - key: exam_or_board
+    label: Exam or board decision
+    insight_category: industry_intel
+    phrases_en: [exam schedule, date sheet, result announced, paper leak, registration deadline]
+    phrases_ur: [امتحان, ڈیٹ شیٹ, نتیجہ, رجسٹریشن]
+  - key: curriculum_change
+    label: Curriculum or textbook change
+    insight_category: regulatory_update
+    phrases_en: [curriculum, syllabus revised, new textbooks, book shortage, SNC]
+    phrases_ur: [نصاب, سلیبس, نئی کتابیں, کتابوں کی قلت]
+  - key: registration_enforcement
+    label: Registration or enforcement
+    insight_category: regulatory_update
+    phrases_en: [unregistered schools, sealed, notice issued, registration cancelled, inspection]
+    phrases_ur: [غیر رجسٹرڈ, سیل, نوٹس, رجسٹریشن منسوخ]
+  - key: cost_pressure
+    label: Operating cost pressure
+    insight_category: cost_change
+    phrases_en: [electricity tariff, minimum wage, inflation, rent increase, salary increase]
+    phrases_ur: [بجلی, مہنگائی, کرایہ, تنخواہ]
+
+keywords_en: [school, education, students, teachers, academy, college, curriculum, tuition, exam]
+keywords_ur: [تعلیم, اسکول, طلبہ, اساتذہ, اکیڈمی, کالج, نصاب, امتحان, فیس]
