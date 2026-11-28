@@ -70,6 +70,15 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_ttl_seconds: int = 900
     refresh_token_ttl_seconds: int = 1_209_600
+    # Clock-skew tolerance for the refresh-rotation overlap test in
+    # api/v1/auth.py, which decides whether a second presentation of a
+    # rotated token is a concurrent request or a replay. The test compares
+    # two wall-clock readings, so it needs tolerance only when the API hosts
+    # taking the two requests disagree about the time by more than a request
+    # takes. Zero -- one clock, or NTP doing its job -- is exact; anything
+    # larger is a window in which a replay is forgiven, so raise it only if a
+    # deployment genuinely needs it.
+    refresh_rotation_leeway_seconds: int = Field(default=0, ge=0, le=120)
     cookie_secure: bool = False
     cookie_domain: str | None = None
 
@@ -83,6 +92,19 @@ class Settings(BaseSettings):
     # --- Rate limits -------------------------------------------------------
     rate_limit_auth: str = "10/60"
     rate_limit_upload: str = "5/300"
+    # `database` shares one counter across every API worker and every
+    # container, using the Postgres this app already depends on. `memory` is
+    # per-process and is only correct for a single worker -- production
+    # refuses it, see `_validate_production_posture`.
+    rate_limit_backend: Literal["database", "memory"] = "database"
+    # Requests arriving through a reverse proxy all carry the proxy's address
+    # as their peer, which would make the rate limiter one global bucket and
+    # the audit log useless. Set this to the number of proxies in front of the
+    # API and that many right-hand X-Forwarded-For entries are stripped as
+    # ours, taking the next one as the client. Zero -- the default -- means no
+    # proxy is trusted and the direct peer is the client, which is the only
+    # safe assumption when the deployment is unknown.
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=8)
 
     # --- LLM ----------------------------------------------------------------
     # Any OpenAI-compatible chat-completions endpoint. Groq is what this is
@@ -169,6 +191,74 @@ class Settings(BaseSettings):
             raise ValueError(f"LLM_ENABLED=true requires {', '.join(missing)}")
         return self
 
+    @model_validator(mode="after")
+    def _validate_production_posture(self) -> Settings:
+        """Refuse to boot production with development defaults.
+
+        Each of these is individually a one-line mistake and collectively the
+        difference between a deployment and an incident: a session cookie
+        sent in clear, a CORS origin that is somebody's laptop, a rate limit
+        that resets per worker, a database on a well-known password. They are
+        checked here, at startup, because the alternative is finding out from
+        a logfile.
+        """
+        if self.environment != "production":
+            return self
+
+        problems: list[str] = []
+
+        if not self.cookie_secure:
+            problems.append(
+                "COOKIE_SECURE must be true in production: the refresh cookie "
+                "carries a live session and would otherwise be sent in clear."
+            )
+
+        origin = self.frontend_origin.strip().rstrip("/")
+        if not origin.startswith("https://"):
+            problems.append(
+                f"FRONTEND_ORIGIN must be an https:// URL in production, got {origin!r}."
+            )
+        if "localhost" in origin or "127.0.0.1" in origin or origin == "*":
+            problems.append(
+                f"FRONTEND_ORIGIN {origin!r} is not a production origin; CORS runs with "
+                "credentials enabled, so this grants session access to that origin."
+            )
+
+        if self.rate_limit_backend != "database":
+            problems.append(
+                "RATE_LIMIT_BACKEND must be 'database' in production: the in-memory "
+                "limiter counts per process, so N workers means N times the limit."
+            )
+
+        if self.database_url_override:
+            problems.append(
+                "DATABASE_URL_OVERRIDE is a local development escape hatch and must "
+                "not be set in production."
+            )
+
+        for name, value in (
+            ("POSTGRES_PASSWORD", self.postgres_password),
+            ("JWT_SECRET", self.jwt_secret),
+        ):
+            if _is_placeholder(value):
+                problems.append(f"{name} is still a placeholder or a well-known value.")
+
+        for version, key in self.key_material.items():
+            if len(set(key)) <= 2:
+                problems.append(
+                    f"ENCRYPTION_KEYS entry {version!r} is a repeated byte pattern, "
+                    "not a random key."
+                )
+
+        if self.log_level.upper() == "DEBUG":
+            problems.append(
+                "LOG_LEVEL=DEBUG in production logs request internals; use INFO or above."
+            )
+
+        if problems:
+            raise ValueError("Production configuration is unsafe:\n  - " + "\n  - ".join(problems))
+        return self
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def database_url(self) -> str:
@@ -192,6 +282,43 @@ class Settings(BaseSettings):
     @property
     def key_material(self) -> dict[str, bytes]:
         return parse_key_material(self.encryption_keys)
+
+
+#: Values that mean "nobody has set this yet". Checked case-insensitively
+#: against the whole value, and as a prefix for the CHANGE_ME family that
+#: .env.example ships.
+_PLACEHOLDER_VALUES = frozenset(
+    {
+        "changeme",
+        "change_me",
+        "password",
+        "postgres",
+        "marketpulse",
+        "secret",
+        "test",
+        "dev",
+        "development",
+    }
+)
+
+
+def _is_placeholder(value: str) -> bool:
+    """True for a value that was obviously never replaced.
+
+    Not a strength test -- that is the operator's job and a password manager's
+    -- but a cheap catch for the specific failure of shipping .env.example's
+    contents to production, which is the one that actually happens.
+    """
+    probe = value.strip().lower()
+    if not probe:
+        return True
+    if probe.startswith("change_me") or probe.startswith("changeme"):
+        return True
+    if probe in _PLACEHOLDER_VALUES:
+        return True
+    # A secret of one repeated character ("aaaa...", "tttt...") is a test
+    # fixture that escaped.
+    return len(set(probe)) <= 2
 
 
 def parse_key_material(raw: str) -> dict[str, bytes]:

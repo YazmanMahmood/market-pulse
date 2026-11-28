@@ -36,6 +36,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app.ingest.safeurl import UnsafeURLError, validate_url
+
 logger = logging.getLogger(__name__)
 
 # How long a parsed robots.txt stays usable before it is re-fetched.
@@ -44,6 +46,9 @@ CACHE_TTL_SECONDS = 6 * 60 * 60
 FAILURE_TTL_SECONDS = 15 * 60
 # A robots.txt larger than this is not a robots.txt.
 MAX_ROBOTS_BYTES = 512 * 1024
+# robots.txt is often served from a redirect (http -> https, apex -> www).
+# Each hop is validated, so the chain is walked by hand and kept short.
+MAX_ROBOTS_REDIRECTS = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,15 +222,45 @@ class RobotsCache:
             raise ValueError(f"cannot determine origin for {url!r}")
         return f"{parts.scheme}://{parts.netloc}"
 
+    def _get(self, url: str, client: httpx.Client) -> httpx.Response:
+        """Fetch `url`, following redirects only to destinations we may reach.
+
+        httpx is told not to follow them: `Location` is chosen by the origin,
+        and an origin allowed to serve robots.txt is not thereby allowed to
+        point this fetcher at a private address. Walking the chain here means
+        every hop goes through the same check the first URL did.
+        """
+        current = validate_url(url)
+        for _ in range(MAX_ROBOTS_REDIRECTS + 1):
+            response = client.get(
+                current,
+                timeout=self._timeout,
+                follow_redirects=False,
+                headers={"User-Agent": self._user_agent, "Accept": "text/plain,*/*"},
+            )
+            if response.status_code not in {301, 302, 303, 307, 308}:
+                return response
+            location = response.headers.get("location")
+            if not location:
+                return response
+            current = validate_url(str(httpx.URL(current).join(location)))
+        raise UnsafeURLError(f"{url}: more than {MAX_ROBOTS_REDIRECTS} redirects")
+
     def _fetch(self, origin: str, client: httpx.Client) -> _CacheEntry:
         now = time.monotonic()
         robots_url = f"{origin}/robots.txt"
         try:
-            response = client.get(
-                robots_url,
-                timeout=self._timeout,
-                follow_redirects=True,
-                headers={"User-Agent": self._user_agent, "Accept": "text/plain,*/*"},
+            response = self._get(robots_url, client)
+        except UnsafeURLError as exc:
+            # Not a transport failure: this origin, or something it redirected
+            # to, is not a place this application may send a request. Cached
+            # as a failure, which means "disallow" -- the correct answer.
+            logger.warning("robots.txt for %s is not fetchable: %s", origin, exc)
+            return _CacheEntry(
+                rules=None,
+                fetched_at=now,
+                expires_at=now + FAILURE_TTL_SECONDS,
+                failure=f"robots.txt destination refused: {exc}",
             )
         except httpx.HTTPError as exc:
             logger.warning("robots.txt unreachable for %s: %s", origin, exc)

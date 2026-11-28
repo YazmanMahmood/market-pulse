@@ -27,6 +27,10 @@ for leaked in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "DATABASE_URL_OVERRID
 os.environ["LLM_ENABLED"] = "false"
 
 os.environ.setdefault("ENVIRONMENT", "test")
+# The shared limiter needs the application database, which most of the suite
+# does not have. Its own behaviour is covered directly in
+# tests/unit/test_ratelimit.py against a SQLite engine.
+os.environ.setdefault("RATE_LIMIT_BACKEND", "memory")
 os.environ.setdefault("JWT_SECRET", base64.b64encode(b"t" * 32).decode())
 os.environ.setdefault("ENCRYPTION_KEYS", f"v1:{base64.b64encode(b'k' * 32).decode()}")
 os.environ.setdefault("ENCRYPTION_ACTIVE_KEY", "v1")

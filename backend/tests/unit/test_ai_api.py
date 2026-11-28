@@ -264,7 +264,15 @@ class TestDegradation:
         assert body["has_profile"] is True
         assert body["has_config"] is True
 
-    def test_regenerating_a_configuration_returns_503(self, client, factory):
+    def test_regenerating_without_a_model_falls_back_to_the_catalog(self, client, factory):
+        """No model is a degradation, not a dead end.
+
+        This used to answer 503 and store nothing, which left the business
+        monitored by whatever it already had -- or, on a fresh account, by
+        nothing at all. A catalog-derived configuration is weaker than a
+        written one and it is a real one; `producer` says which it is so the
+        UI can offer to try again.
+        """
         session = factory()
         make_owner(session, "regen@example.com")
 
@@ -272,9 +280,14 @@ class TestDegradation:
             "/api/v1/ai/config/regenerate", headers=login(client, "regen@example.com")
         )
 
-        # 503, not 500: the caller's correct response is to retry or use the
-        # form, and the status code has to say which.
-        assert response.status_code == 503
+        assert response.status_code == 200
+        body = response.json()
+        assert body["producer"] == "catalog-fallback-1"
+        assert body["model"] is None
+        assert body["is_active"] is True
+        # Derived from the catalog, so it has something to actually monitor.
+        assert body["category_keys"], "fallback resolved no catalog categories"
+        assert body["payload"]["search_terms"], "fallback produced no search terms"
 
     def test_a_monitoring_run_with_no_model_is_skipped_with_a_reason(self, client, factory):
         session = factory()

@@ -16,11 +16,18 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.catalog.loader import catalog_version, category_keys
 from app.db.base import Base
+from app.db.models import ai as ai_models  # noqa: F401
 from app.db.models import business as business_models  # noqa: F401
+from app.db.models import competitor as competitor_models  # noqa: F401
+from app.db.models import social as social_models  # noqa: F401
 from app.db.models import user as user_models  # noqa: F401
 from app.db.session import get_db
 from app.main import create_app
 
+# Creating a business now always writes a monitoring configuration -- the
+# model's when one is available, the catalog fallback otherwise -- so the
+# tables that configuration touches are part of this endpoint's footprint
+# and have to exist here.
 TABLES = (
     "users",
     "refresh_tokens",
@@ -28,6 +35,10 @@ TABLES = (
     "business_regions",
     "business_inputs",
     "audit_log",
+    "business_profiles",
+    "intelligence_configs",
+    "competitors",
+    "social_watches",
 )
 
 

@@ -53,7 +53,27 @@ Then open:
 - API docs — http://localhost:8000/docs
 - Health — http://localhost:8000/health
 
-`docker compose up` applies migrations automatically before the API starts.
+`docker compose up` runs the **development** stack: Compose loads
+`docker-compose.override.yml` on top of `docker-compose.yml`, which adds hot
+reload, bind-mounts the source over the image, publishes the database port
+and applies migrations on boot.
+
+Production is the base file on its own, and nothing in it is a development
+convenience:
+
+```bash
+docker compose -f docker-compose.yml build
+docker compose -f docker-compose.yml run --rm api alembic upgrade head
+docker compose -f docker-compose.yml up -d
+```
+
+Migrations are a separate step there on purpose: with more than one API
+replica, every replica would otherwise race to apply them on boot. The
+production images are built from the `runtime` stage of each Dockerfile —
+no dev dependencies, no source bind mount, a real `next build` rather than
+the Next dev server, a read-only filesystem and a non-root user — and
+`ENVIRONMENT=production` refuses to start if the configuration still carries
+development defaults (see **Production configuration** below).
 
 ### Getting a login
 
@@ -82,7 +102,9 @@ alongside each target.
 
 | Target | Equivalent |
 |---|---|
-| `make up` | `docker compose up --build -d` |
+| `make up` | `docker compose up --build -d` (development) |
+| `make up-prod` | `docker compose -f docker-compose.yml up --build -d` |
+| `make migrate-prod` | `docker compose -f docker-compose.yml run --rm api alembic upgrade head` |
 | `make down` | `docker compose down` |
 | `make reset` | `docker compose down -v` (**deletes the database**) |
 | `make migrate` | `docker compose run --rm api alembic upgrade head` |
@@ -627,6 +649,35 @@ permission before charging money for this.** Full details in
 `IMPLEMENTATION.md` has the detail, the measured results of a real pipeline
 run, and an explicit list of known limitations.
 
+## Production configuration
+
+`ENVIRONMENT=production` turns the settings model into a startup gate. Each
+of the following is a one-line mistake on its own, and the point of checking
+them together at boot is that a deployment fails loudly instead of running
+wrong:
+
+| Refused in production | Why |
+|---|---|
+| `COOKIE_SECURE=false` | The refresh cookie carries a live session and would be sent in clear. |
+| A non-`https://` or localhost `FRONTEND_ORIGIN` | CORS runs with credentials, so the origin is a grant of session access. |
+| `RATE_LIMIT_BACKEND=memory` | Counters are per process, so N workers enforce N times the limit. |
+| `DATABASE_URL_OVERRIDE` set | A local escape hatch that must not survive a deploy. |
+| Placeholder `POSTGRES_PASSWORD` / `JWT_SECRET` | Straight out of `.env.example`. |
+| A repeated-byte `ENCRYPTION_KEYS` entry | A test fixture that escaped. |
+| `LOG_LEVEL=DEBUG` | Logs request internals. |
+
+Every problem is reported at once rather than one restart at a time.
+
+Two more settings matter once there is a proxy in front of the API:
+
+- `TRUSTED_PROXY_HOPS` — how many reverse proxies sit in front. `X-Forwarded-For`
+  is client-controlled, so with the default `0` it is ignored entirely and the
+  direct peer is the client. Behind one load balancer, set `1`; otherwise every
+  request shares the proxy's address and the rate limiter becomes one global
+  bucket.
+- `FORWARDED_ALLOW_IPS` — which peer may set forwarded headers at all. Keep it
+  to the proxy's address; `*` trusts anyone who can reach the container.
+
 ## Security checklist
 
 - [x] argon2id password hashing, transparent rehash on parameter upgrade
@@ -635,7 +686,9 @@ run, and an explicit list of known limitations.
 - [x] CSRF double-submit on cookie-authenticated endpoints
 - [x] AES-256-GCM envelope encryption with versioned keys behind a KMS-ready interface
 - [x] Secrets from environment only; `.env` gitignored, `.env.example` has placeholders
-- [x] Rate limiting on auth endpoints
+- [x] Rate limiting on auth endpoints, shared across workers via Postgres
+- [x] Refresh rotation claimed atomically; a concurrent request is told apart
+      from a replay by overlap, not by a grace window
 - [x] CORS restricted to one origin; security headers on API and frontend
 - [x] Audit log for signup, login, failures, refresh, reuse, logout
 - [x] Log redaction filter for passwords, tokens and bearer headers
@@ -648,5 +701,9 @@ run, and an explicit list of known limitations.
 - [x] Social collection gated by a registry *and* robots.txt; a refusal disables the watch
 - [x] No platform collected against its terms; unavailable ones explained, not faked
 - [x] No engagement metrics collected or storable; asserted by test
+- [x] Outbound SSRF guard: scheme and port allowlists, private/metadata
+      address blocking on every resolved record, and every redirect hop
+      re-validated before it is connected to
+- [x] Response size cap enforced while streaming, not after buffering
+- [x] `ENVIRONMENT=production` refuses development defaults at startup
 - [ ] Upload limits, MIME/extension checks, zip-bomb protection — phase 6
-- [ ] Scraper domain allowlist (SSRF) — phase 3

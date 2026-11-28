@@ -28,8 +28,8 @@ load_dotenv(BACKEND_DIR.parent / ".env")
 
 from sqlalchemy import select  # noqa: E402
 
-from app.db.models.business import Business  # noqa: E402
 from app.db.models.ai import IntelligenceConfig  # noqa: E402
+from app.db.models.business import Business  # noqa: E402
 from app.db.session import get_session_factory  # noqa: E402
 from app.intelligence.config import ConfigUnavailableError, generate_config  # noqa: E402
 

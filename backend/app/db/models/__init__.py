@@ -64,6 +64,7 @@ from app.db.models.intelligence import (
 )
 from app.db.models.materials import MaterialPrice, MaterialProduct
 from app.db.models.projects import ProjectAnnouncement, ProjectImpact
+from app.db.models.ratelimit import RateLimitHit
 from app.db.models.social import (
     SocialCollectionRun,
     SocialEvent,
@@ -130,6 +131,7 @@ __all__ = [
     "ProjectAnnouncement",
     "ProjectImpact",
     "ProjectStatus",
+    "RateLimitHit",
     "Recommendation",
     "RefreshToken",
     "SocialCollectionRun",

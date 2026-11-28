@@ -25,6 +25,13 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  /*
+   * Production images run the standalone server: `next build` traces the
+   * modules the app actually imports and emits a self-contained bundle, so
+   * the runtime image carries neither node_modules nor the source tree. The
+   * dev server is unaffected by this.
+   */
+  output: "standalone",
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

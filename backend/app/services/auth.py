@@ -61,6 +61,45 @@ def revoke_token(db: Session, token: RefreshToken) -> None:
         token.revoked_at = datetime.now(UTC)
 
 
+def claim_refresh_token(db: Session, token: RefreshToken) -> bool:
+    """Atomically take ownership of a token for rotation.
+
+    Read-then-write is wrong here, and the window is not theoretical: a web
+    app that fires two API calls on page load sends two refreshes with the
+    same cookie, and a browser retrying a dropped response sends the same
+    thing. If both read `revoked_at IS NULL` in Python and both then rotate,
+    the account ends up with two live refresh chains from one cookie -- which
+    is precisely the state reuse detection exists to make impossible, and it
+    is reached without an attacker.
+
+    So the revocation is the claim, expressed as one conditional UPDATE. Under
+    READ COMMITTED the second transaction blocks on the first's row lock, then
+    re-evaluates `revoked_at IS NULL` against the committed row and matches
+    nothing. Exactly one caller gets `True`; the loser is told no and the
+    endpoint decides what that means.
+
+    The ORM copy is refreshed afterwards so `token.revoked_at` is not stale
+    for whatever the caller does next.
+    """
+    now = datetime.now(UTC)
+    result = cast(
+        "CursorResult[Any]",
+        db.execute(
+            update(RefreshToken)
+            .where(
+                RefreshToken.id == token.id,
+                RefreshToken.revoked_at.is_(None),
+            )
+            .values(revoked_at=now)
+        ),
+    )
+    won = bool(result.rowcount)
+    # Drop the identity-map copy so the next read sees the committed row --
+    # ours when we won, the winner's when we lost.
+    db.expire(token, ["revoked_at"])
+    return won
+
+
 def revoke_all_for_user(db: Session, user_id: uuid.UUID) -> int:
     """Kill every live session for a user.
 

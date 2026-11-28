@@ -13,11 +13,28 @@ help:
 secrets: ## Print freshly generated secrets to paste into .env
 	@python backend/scripts/gen_secrets.py
 
+# Compose loads docker-compose.override.yml automatically, so $(COMPOSE) is
+# the development stack. Production is the base file on its own, which is
+# what $(COMPOSE_PROD) names.
+COMPOSE_PROD := docker compose -f docker-compose.yml
+
 .PHONY: up
-up: ## Build and start the whole stack
+up: ## Build and start the whole stack (development)
 	$(COMPOSE) up --build -d
 	@echo "api  -> http://localhost:8000/docs"
 	@echo "web  -> http://localhost:3000"
+
+.PHONY: up-prod
+up-prod: ## Build and start the production stack (no reload, no bind mounts)
+	$(COMPOSE_PROD) up --build -d
+
+.PHONY: migrate-prod
+migrate-prod: ## Apply migrations against the production stack
+	$(COMPOSE_PROD) run --rm api alembic upgrade head
+
+.PHONY: down-prod
+down-prod: ## Stop the production stack
+	$(COMPOSE_PROD) down
 
 .PHONY: down
 down: ## Stop the stack (keeps the database volume)

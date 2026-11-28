@@ -1,0 +1,52 @@
+# Development overrides. Compose loads this automatically, so `docker compose
+# up` is the development stack and `docker compose -f docker-compose.yml up`
+# is the production one.
+#
+# Everything here is a thing that must NOT reach production: the source tree
+# mounted over the image, auto-reload, the dev server, dev dependencies, and
+# the database published to the host. Keeping them in one file that
+# production does not load is what makes that guarantee structural rather
+# than a checklist.
+
+services:
+  db:
+    # Published so psql, a GUI client or a backend running outside Docker can
+    # reach it. On a laptop that is convenience; in production it is exposure,
+    # which is why it lives here.
+    ports:
+      - "${DB_PORT:-5432}:5432"
+
+  api:
+    build:
+      target: development
+    volumes:
+      - ./backend:/app
+      - storage:/var/lib/marketpulse/storage
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    # The source tree is mounted and __pycache__ is written into it, so the
+    # filesystem cannot be read-only here.
+    read_only: false
+
+  scheduler:
+    build:
+      target: development
+    volumes:
+      - ./backend:/app
+      - storage:/var/lib/marketpulse/storage
+    read_only: false
+
+  web:
+    build:
+      target: development
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./frontend:/app
+      # Anonymous volumes so the container's own node_modules and build cache
+      # survive the bind mount above.
+      - /app/node_modules
+      - /app/.next
+    command: npm run dev
+    read_only: false

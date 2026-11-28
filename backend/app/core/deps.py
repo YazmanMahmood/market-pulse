@@ -26,13 +26,46 @@ DbDep = Annotated[Session, Depends(get_db)]
 
 
 def client_ip(request: Request) -> str:
-    """Best-effort client address.
+    """The client address, as far as the deployment lets us know it.
 
-    Only the direct peer is trusted: X-Forwarded-For is attacker-controlled
-    unless a known proxy sets it, and treating it as identity would let
-    anyone bypass the rate limiter by varying a header.
+    X-Forwarded-For is attacker-controlled: anyone can send one, so trusting
+    it by default would let a single client present a new address per request
+    and walk straight past the rate limiter. The direct peer is therefore the
+    answer unless the operator says otherwise.
+
+    What the operator says is TRUSTED_PROXY_HOPS: how many reverse proxies sit
+    in front of the API. Each appends the address it saw, so with N trusted
+    hops the client is the entry N from the right, and everything further
+    right was written by infrastructure we control. Anything to the *left* of
+    that is whatever the client chose to send and is ignored.
+
+    Behind a proxy with this left at zero every request shares the proxy's
+    address, which collapses the rate limiter into one global bucket. That is
+    the safe failure -- too strict, not too lax -- and the setting exists to
+    correct it deliberately.
     """
-    return request.client.host if request.client else "unknown"
+    peer = request.client.host if request.client else "unknown"
+    hops = get_settings().trusted_proxy_hops
+    if hops <= 0:
+        return peer
+
+    forwarded = request.headers.get("x-forwarded-for")
+    if not forwarded:
+        return peer
+
+    chain = [part.strip() for part in forwarded.split(",") if part.strip()]
+    if not chain:
+        return peer
+    # Each proxy *appends* the address it received from, so with N trusted
+    # proxies the chain ends with: the client's address (appended by the
+    # innermost proxy), then N-1 proxy addresses. The client is therefore N
+    # entries from the right. Everything to its left is whatever the client
+    # chose to send and is ignored.
+    #
+    # A chain shorter than N means fewer proxies than configured, so fall
+    # back to its leftmost entry rather than indexing off the front.
+    index = len(chain) - hops
+    return chain[index] if index >= 0 else chain[0]
 
 
 def get_current_user(

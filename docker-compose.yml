@@ -1,3 +1,18 @@
+# The production stack.
+#
+# Development overrides live in docker-compose.override.yml, which Compose
+# loads automatically, so `docker compose up` on a laptop still gets hot
+# reload, bind mounts and an exposed database port. Production runs this file
+# on its own:
+#
+#     docker compose -f docker-compose.yml up -d
+#
+# That direction matters. The previous arrangement had one file carrying the
+# development settings -- `--reload`, the source tree bind-mounted over the
+# image, `npm run dev`, Postgres published on 5432 -- which meant the only
+# way to deploy was to remember to undo each of them. Anything forgotten
+# failed silently and in the right direction for an attacker.
+
 name: market-pulse
 
 services:
@@ -10,31 +25,62 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
-    ports:
-      - "5432:5432"
+    # No `ports`. The database is reachable on the compose network by the
+    # services that need it and from nowhere else; publishing 5432 puts it on
+    # the host's interfaces, which on most cloud hosts means the internet.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 20
+    restart: unless-stopped
 
   api:
     build:
       context: ./backend
+      target: runtime
     env_file: .env
     environment:
       POSTGRES_HOST: db
     depends_on:
       db:
         condition: service_healthy
+    # Only the storage volume. The source tree is in the image; bind-mounting
+    # it over the top would ship whatever is in the working directory and
+    # defeat the point of building one.
     volumes:
-      - ./backend:/app
       - storage:/var/lib/marketpulse/storage
     ports:
       - "${API_PORT:-8000}:8000"
-    command: >
-      sh -c "alembic upgrade head &&
-             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    # Migrations run as their own step rather than in the container command:
+    # with more than one API replica, every replica would otherwise race to
+    # apply them on boot.
+    #
+    #     docker compose -f docker-compose.yml run --rm api alembic upgrade head
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --workers
+      - "${API_WORKERS:-4}"
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - "${FORWARDED_ALLOW_IPS:-127.0.0.1}"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
 
   # Scheduler runs as its own process. Running APScheduler inside the API
   # container would fire every job once per uvicorn worker; here it is a
@@ -43,6 +89,7 @@ services:
   scheduler:
     build:
       context: ./backend
+      target: runtime
     env_file: .env
     environment:
       POSTGRES_HOST: db
@@ -50,24 +97,37 @@ services:
       db:
         condition: service_healthy
     volumes:
-      - ./backend:/app
       - storage:/var/lib/marketpulse/storage
     command: python -m app.scheduler.runner
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
 
   web:
     build:
       context: ./frontend
+      target: runtime
+      args:
+        # Next.js inlines NEXT_PUBLIC_* at build time, so this has to be an
+        # argument to the build and not only an environment variable on the
+        # container.
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL}
     env_file: .env
+    environment:
+      NODE_ENV: production
     depends_on:
       - api
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-      - /app/.next
     ports:
-      - "3000:3000"
-    command: npm run dev
+      - "${WEB_PORT:-3000}:3000"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   pgdata:

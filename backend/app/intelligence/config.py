@@ -40,6 +40,8 @@ from sqlalchemy.orm import Session
 from app.catalog.loader import category_keys, get_category, region_keys
 from app.db.models.ai import BusinessProfile, IntelligenceConfig
 from app.db.models.business import Business
+from app.intelligence.fallback import PRODUCER as FALLBACK_PRODUCER
+from app.intelligence.fallback import build_fallback_payload
 from app.intelligence.profile import (
     category_choices,
     get_profile,
@@ -442,7 +444,99 @@ def active_config(session: Session, business_id: uuid.UUID) -> IntelligenceConfi
 
 
 class ConfigUnavailableError(RuntimeError):
-    """Raised when no configuration could be produced for a business."""
+    """Raised when no configuration could be produced for a business.
+
+    Since the catalog fallback landed this is reachable only when that
+    fallback *itself* fails to validate, which means the catalog is broken
+    rather than the model being unreachable. It is kept because callers treat
+    it as "degraded, say so on screen", and that is still the right response.
+    """
+
+
+def _store_config(
+    session: Session,
+    business: Business,
+    plan: IntelligencePlan,
+    *,
+    profile: BusinessProfile | None,
+    producer: str,
+    model: str | None,
+) -> IntelligenceConfig:
+    """Supersede the active configuration with `plan`, in one transaction."""
+    categories, regions = _resolve_keys(plan, business)
+    previous = active_config(session, business.id)
+    if previous is not None:
+        previous.is_active = False
+
+    config = IntelligenceConfig(
+        business_id=business.id,
+        profile_id=profile.id if profile is not None else None,
+        version=(previous.version + 1) if previous is not None else 1,
+        is_active=True,
+        payload=plan.model_dump(),
+        category_keys=categories,
+        region_keys=regions,
+        monitoring_frequency_hours=_clamp_frequency(plan.monitoring_frequency_hours),
+        producer=producer,
+        model=model,
+    )
+    session.add(config)
+    session.flush()
+
+    # Imported here rather than at module scope: the social layer imports
+    # from this module, so a top-level import would close the cycle.
+    from app.social.watches import sync_for_business
+
+    sync_for_business(session, business, config)
+
+    logger.info(
+        "config: business=%s v%s producer=%s commodities=%d competitors=%d "
+        "departments=%d every %sh",
+        business.id,
+        config.version,
+        producer,
+        len(plan.commodities),
+        len(plan.competitors),
+        len(plan.government_departments),
+        config.monitoring_frequency_hours,
+    )
+    return config
+
+
+def generate_fallback_config(
+    session: Session,
+    business: Business,
+    *,
+    profile: BusinessProfile | None = None,
+) -> IntelligenceConfig:
+    """Store a catalog-derived configuration, with no model involved.
+
+    This is what stands between a model outage and a business monitored by
+    nothing. It goes through the same `IntelligencePlan` validation and the
+    same `_store_config` write as the model path, so nothing downstream has
+    to care which produced it beyond reading `producer`.
+    """
+    profile = profile if profile is not None else get_profile(session, business.id)
+    payload = build_fallback_payload(business, profile)
+    try:
+        plan = IntelligencePlan.model_validate(payload)
+    except ValidationError as exc:
+        # The catalog produced a document its own schema rejects. Nothing
+        # here can recover from that, and silently storing a half-valid
+        # configuration would be worse than saying so.
+        logger.error("config: catalog fallback failed validation for %s: %s", business.id, exc)
+        raise ConfigUnavailableError(
+            "No monitoring configuration could be built for this business."
+        ) from exc
+
+    return _store_config(
+        session,
+        business,
+        plan,
+        profile=profile,
+        producer=FALLBACK_PRODUCER,
+        model=None,
+    )
 
 
 def generate_config(
@@ -451,15 +545,30 @@ def generate_config(
     *,
     client: LLMClient | None = None,
     profile: BusinessProfile | None = None,
+    allow_fallback: bool = True,
 ) -> IntelligenceConfig:
-    """Build and store the next configuration version for one business."""
-    client = client or get_llm_client()
-    if not client.is_enabled:
-        raise ConfigUnavailableError(
-            "Generating an intelligence configuration needs a configured model."
-        )
+    """Build and store the next configuration version for one business.
 
-    profile = profile or get_profile(session, business.id)
+    The model is asked first and is the better answer. When it is absent or
+    fails, `allow_fallback` (the default) means a catalog-derived
+    configuration is stored instead, so the business is always monitored by
+    *something*. Pass `allow_fallback=False` only where a caller genuinely
+    wants the model or nothing.
+    """
+    client = client or get_llm_client()
+    profile = profile if profile is not None else get_profile(session, business.id)
+
+    if not client.is_enabled:
+        if not allow_fallback:
+            raise ConfigUnavailableError(
+                "Generating an intelligence configuration needs a configured model."
+            )
+        logger.info(
+            "config: no model configured, using the catalog fallback for business %s",
+            business.id,
+        )
+        return generate_fallback_config(session, business, profile=profile)
+
     request = LLMRequest(
         messages=build_prompt(business, profile),
         response_schema=RESPONSE_SCHEMA,
@@ -494,50 +603,30 @@ def generate_config(
             )
 
     if plan is None or response is None:
-        raise ConfigUnavailableError(
-            "The configuration could not be generated just now. Try again shortly."
-        ) from last_error
+        if not allow_fallback:
+            raise ConfigUnavailableError(
+                "The configuration could not be generated just now. Try again shortly."
+            ) from last_error
+        logger.warning(
+            "config: model unusable for business %s (%s), using the catalog fallback",
+            business.id,
+            last_error,
+        )
+        return generate_fallback_config(session, business, profile=profile)
 
-    categories, regions = _resolve_keys(plan, business)
-    previous = active_config(session, business.id)
-    if previous is not None:
-        previous.is_active = False
-
-    config = IntelligenceConfig(
-        business_id=business.id,
-        profile_id=profile.id if profile is not None else None,
-        version=(previous.version + 1) if previous is not None else 1,
-        is_active=True,
-        payload=plan.model_dump(),
-        category_keys=categories,
-        region_keys=regions,
-        monitoring_frequency_hours=_clamp_frequency(plan.monitoring_frequency_hours),
+    return _store_config(
+        session,
+        business,
+        plan,
+        profile=profile,
         producer=PRODUCER,
         model=response.model,
     )
-    session.add(config)
-    session.flush()
-
-    # Imported here rather than at module scope: the social layer imports
-    # from this module, so a top-level import would close the cycle.
-    from app.social.watches import sync_for_business
-
-    sync_for_business(session, business, config)
-
-    logger.info(
-        "config: business=%s v%s commodities=%d competitors=%d departments=%d every %sh",
-        business.id,
-        config.version,
-        len(plan.commodities),
-        len(plan.competitors),
-        len(plan.government_departments),
-        config.monitoring_frequency_hours,
-    )
-    return config
 
 
 __all__ = [
     "DEFAULT_FREQUENCY_HOURS",
+    "FALLBACK_PRODUCER",
     "MAX_FREQUENCY_HOURS",
     "MIN_FREQUENCY_HOURS",
     "PRODUCER",
@@ -546,4 +635,5 @@ __all__ = [
     "active_config",
     "build_prompt",
     "generate_config",
+    "generate_fallback_config",
 ]

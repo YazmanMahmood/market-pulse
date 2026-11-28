@@ -43,7 +43,12 @@ from app.db.models.ai import (
 from app.db.models.business import Business
 from app.db.models.enums import AuditAction, OnboardingStatus
 from app.intelligence import onboarding as onboarding_service
-from app.intelligence.config import ConfigUnavailableError, active_config, generate_config
+from app.intelligence.config import (
+    FALLBACK_PRODUCER,
+    ConfigUnavailableError,
+    active_config,
+    generate_config,
+)
 from app.intelligence.orchestrator import last_run, run_for_business
 from app.intelligence.profile import (
     LIST_FIELDS,
@@ -211,6 +216,15 @@ def complete_onboarding(db: DbDep, user: CurrentUser) -> OnboardingCompleteOut:
         config = generate_config(db, business, profile=profile)
         version = config.version
         generated = True
+        if config.producer == FALLBACK_PRODUCER:
+            # A configuration exists and monitoring will run; it is just the
+            # generic industry one rather than one written around this
+            # business. Saying so is what makes "Regenerate" meaningful.
+            note = (
+                "Monitoring is set up from the industry catalog because the AI "
+                "configuration was not available. Regenerate it from the profile "
+                "page for one written around your business."
+            )
     except ConfigUnavailableError as exc:
         note = str(exc)
 
