@@ -114,31 +114,37 @@ entities:
 
 event_types:
   - key: price_revision
+    taxonomy: input_price_change
     label: Vehicle price revision
     insight_category: cost_change
     phrases_en: [price increased, prices revised, new price list, ex-factory, price hike]
     phrases_ur: [قیمت میں اضافہ, نئی قیمت, قیمتوں پر نظرثانی]
   - key: duty_or_policy
+    taxonomy: tax_or_duty_change
     label: Auto policy or duty change
     insight_category: regulatory_update
     phrases_en: [auto policy, duty reduced, FED increased, import of used cars, localisation policy]
     phrases_ur: [آٹو پالیسی, ڈیوٹی, درآمد]
   - key: plant_shutdown
+    taxonomy: facility_shutdown
     label: Plant shutdown or non-production
     insight_category: risk
     phrases_en: [plant shutdown, non-production days, production halted, inventory shortage]
     phrases_ur: [پلانٹ بند, پیداوار بند]
   - key: new_model
+    taxonomy: new_offering
     label: New model or assembly plant
     insight_category: opportunity
     phrases_en: [new model, launch, new assembly plant, investment, EV plant, groundbreaking]
     phrases_ur: [نیا ماڈل, لانچ, نیا پلانٹ, سرمایہ کاری]
   - key: sales_trend
+    taxonomy: demand_shift
     label: Sales and demand trend
     insight_category: market_trend
     phrases_en: [car sales, unit sales, PAMA data, sales declined, demand recovered, bookings]
     phrases_ur: [فروخت, گاڑیوں کی فروخت, طلب]
   - key: financing_change
+    taxonomy: financing_cost_change
     label: Financing conditions
     insight_category: cost_change
     phrases_en: [policy rate, auto financing, car loan, financing restrictions, KIBOR]

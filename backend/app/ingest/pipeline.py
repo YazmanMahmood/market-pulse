@@ -101,6 +101,7 @@ def sync_sources(session: Session) -> int:
                     kind=entry.kind,
                     enabled=entry.enabled,
                     store_full_text=entry.store_full_text,
+                    tier=entry.tier,
                 )
             )
             changed += 1
@@ -128,6 +129,14 @@ def sync_sources(session: Session) -> int:
             row.last_modified = None
             changed += 1
             logger.info("updated source %s", key)
+
+        # Deliberately outside that set. `tier` says who the publisher is,
+        # not where the feed is, so changing it must not discard the etag --
+        # otherwise the first sync after the column was added would force an
+        # unconditional re-poll of every source for no reason.
+        if row.tier != entry.tier:
+            row.tier = entry.tier
+            logger.info("source %s tier is now %s", key, entry.tier)
 
     for key, row in existing.items():
         if key not in configured and row.enabled:

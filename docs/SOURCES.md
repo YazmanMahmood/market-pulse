@@ -4,7 +4,7 @@ Every source here was fetched and confirmed before it was added, and each
 entry records what we take, what we store, and what the publisher's terms
 actually say. Nothing is collected from a source not listed here.
 
-**Last verified: 2026-11-25.**
+**Last verified: 2026-11-30.**
 
 ---
 
@@ -18,6 +18,26 @@ recomputes the flag so it is false unless the policy is `open`.
 
 RSS exists to be syndicated, and a headline plus the publisher's own standfirst
 with a link back is the use it was published for. An article body is not.
+
+---
+
+## The tier rule
+
+Every entry also declares a `tier`, and the field is **required with no
+default** because the one thing a default would buy is not having to decide.
+
+| Tier | What it means |
+|---|---|
+| `official` | The body that made the decision, publishing it itself: a regulator, a ministry, a statistics bureau. The primary record. |
+| `wire` | A national news agency with its own reporters and a correction policy. |
+| `national` | An established national newspaper or broadcaster with a named business desk. |
+| `trade` | A sector publication or association bulletin. Narrower, often better informed on its beat, less edited. |
+| `aggregator` | Republishes other outlets' copy. Useful for recall, never for attribution. |
+
+The tier is authority and never moves. Whether a feed is currently
+*delivering* is measured separately from the collector's own record, and the
+two are shown as two numbers — see `app/matching/credibility.py` for why
+combining them into one would hide the question a reader actually has.
 
 ---
 
@@ -40,6 +60,23 @@ with a link back is the use it was published for. An article body is not.
 | `express_urdu_business` | Express (Urdu) | `/business/feed/` | 33 | ur | `rss_only` |
 | `urdupoint_all` | UrduPoint | `/rss/urdupoint.rss` | 100 | ur | `rss_only` |
 | `jang_national` | Daily Jang | `/rss/1/1` | 50 | ur | `rss_only` |
+| `pakistangulfeconomist` | Pakistan & Gulf Economist | `/feed/` | 12 | en | `rss_only` |
+
+Tiers: `app_business` is `wire`; `urdupoint_all` is `aggregator`;
+`pakistangulfeconomist` is `trade`; the rest are `national`.
+
+### Pakistan & Gulf Economist — added 2026-11-30
+
+A weekly trade publication covering Pakistani banking, energy, textiles and
+agriculture. Filed `trade` rather than `national`: narrower than a daily,
+better informed on its own beat, with less editing behind it.
+
+robots.txt allows everything current — the long `Disallow` list is archive
+years (`/issue1999/` through `/2016/`) and paginated indexes, none of which
+the feed links to — and asks for `Crawl-delay: 30`. `app/ingest/http.py`
+already honours a crawl delay that exceeds its own default, so nothing was
+added to support it. Verified by a live poll: 12 items stored, 304 on the
+re-poll.
 
 ### Urdu feeds need no translation step
 
@@ -179,6 +216,55 @@ stamping "now" on an undated circular would present a 2019 notification as
 this morning's news. A row selector that matches nothing is reported as a
 parse failure rather than a healthy empty poll, so a site redesign surfaces
 instead of silently ending collection.
+
+### Pakistan Bureau of Statistics — added 2026-11-30
+
+Previously recorded here and in `IMPLEMENTATION.md` as uncollectable, on the
+reasoning that PBS publishes its releases as monthly PDFs and nothing in this
+product reads a PDF. That is still true of the **documents**. What the earlier
+reading missed is that the site runs WordPress and publishes an ordinary RSS
+feed of release *announcements*, whose headlines carry the indicator and the
+period:
+
+    Weekly Sensitive Price Indicator (SPI) for the week ended on 26-11-2026
+
+robots.txt is `User-agent: *` with an empty `Disallow`, so nothing is
+excluded, and the feed returned 200 with ten items on the first live poll and
+304 on the second.
+
+**What this is and is not.** It is an index of what PBS published and when,
+filed `official`. It is **not** the series: the headline names the indicator
+but not the number, and reading the figure still needs the PDF step that does
+not exist. An owner who learns the SPI was published on Friday can go and
+read it, which is strictly better than not being told — and it is not the CPI
+integration the roadmap wants, so the indicator stays `is_live: false`.
+
+| Key | Publisher | Feed | Items | Lang | Tier | Policy |
+|---|---|---|---|---|---|---|
+| `pbs_releases` | Pakistan Bureau of Statistics | `/feed/` | 10 | en | `official` | `open` |
+
+### Official sources checked and not added, 2026-11-30
+
+Recorded so the next person does not spend the afternoon re-checking them.
+
+| Source | Result |
+|---|---|
+| SECP | `403` on `/feed/` behind Cloudflare; robots.txt carries content signals, not a plain allow. Not collectable without an agreement. |
+| OGRA | No feed; `/feed/` redirects to a 404 page. The notice board would need a `kind: listing` reader with XPath. |
+| NEPRA | robots.txt allows everything, but there is no feed; same listing problem. |
+| Ministry of Finance | No feed. |
+| Ministry of Commerce | `403` behind a Cloudflare challenge. |
+| State Bank of Pakistan | `403` from the TLS-fingerprinting WAF, as already recorded. Unchanged. |
+| Board of Investment | No feed. |
+| PSX (`dps.psx.com.pk`) | No robots.txt (404) and no feed; the announcements surface is an authenticated data product. |
+| Punjab / Sindh / KP PPRA | No feeds; the provincial portals are search forms over a database. Each needs its own listing reader. |
+
+The pattern is consistent and worth stating: **Pakistani official bodies
+publish notice boards, not feeds.** Every one of them is reachable only by a
+`kind: listing` reader with hand-written XPath per site, which is what
+`fbr_notifications` and `mnfsr_notices` already are. That is the work the
+next increment of source coverage consists of, and it is per-site and
+fragile rather than general.
 
 ### The eight official sources that were asked for and are not here
 

@@ -70,6 +70,23 @@ class Event(UUIDPrimaryKeyMixin, Base):
     # matched a category but none of its event-type phrases.
     event_type: Mapped[str | None] = mapped_column(String(64))
 
+    # The cross-industry business event, from `config/event_taxonomy.yaml`.
+    # `event_type` above is the *industry's* name for what happened, so it
+    # cannot be filtered on across the archive -- a price move is
+    # `input_price_change` in construction and `fuel_price_change` in fuel.
+    # This column is the axis that crosses them, and it is what the search
+    # facets and the alert rules read. Null when neither the industry mapping
+    # nor the taxonomy's own phrases matched, which is an honest outcome for
+    # a background piece.
+    event_taxonomy_key: Mapped[str | None] = mapped_column(String(64))
+
+    # Which route decided it (`industry_map` or `phrases`) and the phrases
+    # that did, so "why is this filed as a supply shortage?" is answerable
+    # from the row. Same contract as `matched_keywords` above it.
+    event_taxonomy_evidence: Mapped[dict[str, Any]] = mapped_column(
+        JSONBType, nullable=False, default=dict
+    )
+
     # --- Reserved for the LLM step (nullable until then) -------------------
     direction: Mapped[EventDirection | None] = mapped_column(str_enum(EventDirection, 16))
     severity: Mapped[int | None] = mapped_column(Integer)
@@ -91,6 +108,7 @@ class Event(UUIDPrimaryKeyMixin, Base):
 
     __table_args__ = (
         Index("ix_events_published_at", "published_at"),
+        Index("ix_events_taxonomy_key", "event_taxonomy_key"),
         Index("ix_events_regions", "region_keys", postgresql_using="gin"),
     )
 

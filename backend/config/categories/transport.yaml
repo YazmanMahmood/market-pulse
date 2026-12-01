@@ -147,31 +147,37 @@ entities:
 
 event_types:
   - key: fuel_price_change
+    taxonomy: energy_cost_change
     label: Fuel price change
     insight_category: cost_change
     phrases_en: [diesel price, petrol price, price notification, fortnightly review, ex-depot]
     phrases_ur: [ڈیزل کی قیمت, پٹرول کی قیمت, نئی قیمتیں]
   - key: road_project
+    taxonomy: project_announcement
     label: Road or corridor project
     insight_category: opportunity
     phrases_en: [motorway, expressway, bypass, interchange, dualisation, road project, corridor]
     phrases_ur: [موٹروے, شاہراہ, بائی پاس, انٹرچینج, سڑک منصوبہ]
   - key: toll_change
+    taxonomy: freight_cost_change
     label: Toll or tax change
     insight_category: cost_change
     phrases_en: [toll increased, toll revised, token tax, route permit fee]
     phrases_ur: [ٹول میں اضافہ, ٹوکن ٹیکس, پرمٹ فیس]
   - key: strike_or_disruption
+    taxonomy: industrial_action
     label: Strike or route disruption
     insight_category: risk
     phrases_en: [transporters strike, wheel jam, road closed, protest, blockade, goods transport strike]
     phrases_ur: [ہڑتال, پہیہ جام, سڑک بند, احتجاج]
   - key: axle_enforcement
+    taxonomy: enforcement_action
     label: Axle load enforcement
     insight_category: regulatory_update
     phrases_en: [axle load, overloading fine, weight limit enforced, vehicle impounded]
     phrases_ur: [ایکسل لوڈ, اوورلوڈنگ, جرمانہ]
   - key: freight_demand
+    taxonomy: freight_cost_change
     label: Freight demand shift
     insight_category: market_trend
     phrases_en: [freight rates, cargo volume, container traffic, port congestion, trade volume]

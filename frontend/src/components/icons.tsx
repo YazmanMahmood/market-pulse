@@ -91,6 +91,13 @@ export const IconPrices = (p: IconProps) => (
   </Svg>
 );
 
+export const IconImpact = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 20V13M9.3 20v-5M14.7 20v-9M20 20V8" />
+    <path d="M3.5 8.5 9.3 5l5.4 2.6L21 3.5" />
+  </Svg>
+);
+
 export const IconTrends = (p: IconProps) => (
   <Svg {...p}>
     <path d="M3 17.5 9 11l4 3.6L21 6.5" />

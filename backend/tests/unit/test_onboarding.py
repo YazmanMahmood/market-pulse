@@ -21,6 +21,7 @@ from app.db.models import business as business_models  # noqa: F401
 from app.db.models import competitor as competitor_models  # noqa: F401
 from app.db.models import social as social_models  # noqa: F401
 from app.db.models import user as user_models  # noqa: F401
+from app.db.models import watch as watch_models  # noqa: F401
 from app.db.session import get_db
 from app.main import create_app
 
@@ -39,6 +40,9 @@ TABLES = (
     "intelligence_configs",
     "competitors",
     "social_watches",
+    # The configuration also seeds the owner-editable watchlist from the
+    # competitors and departments it named.
+    "watch_topics",
 )
 
 

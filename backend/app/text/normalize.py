@@ -119,6 +119,25 @@ def normalise_text(value: str | None) -> str:
     return _WHITESPACE_RE.sub(" ", folded).strip().lower()
 
 
+#: Every separator a CMS substitutes where a phrase list spells a space:
+#: the ASCII hyphen, the six Unicode dashes, the solidus and the fraction
+#: slash. Written as escapes because on the page they are indistinguishable
+#: from each other.
+_SEPARATORS = re.compile("[-/\u2010-\u2015\u2044]+")
+
+
+def fold_separators(value: str | None) -> str:
+    """`normalise_text`, with hyphens and slashes folded to spaces.
+
+    "shutter-down strike" and "shutter down strike" are the same phrase, and
+    the first is the spelling Pakistani business desks actually use. Kept
+    out of `normalise_text` itself rather than folded into it: that function
+    computes the content hash every article is deduplicated on, and widening
+    it there would silently re-key the whole archive.
+    """
+    return " ".join(_SEPARATORS.sub(" ", normalise_text(value)).split())
+
+
 def content_hash(*parts: str | None) -> str | None:
     """sha256 of the normalised parts. The secondary dedupe key.
 

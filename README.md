@@ -490,29 +490,36 @@ unit suite stays usable without Docker.
 ```
 backend/
   app/
-    api/v1/      auth, ai, businesses, catalog, intelligence, prices, projects
+    api/v1/      auth, ai (incl. ask), businesses, catalog, intelligence
+                 (incl. search), impact, prices, projects, social, watch
     catalog/     YAML loaders + schemas (categories, regions, sources)
     core/        config, security (argon2/JWT/CSRF), crypto, logging, rate limits
     db/models/   SQLAlchemy 2.x - 40 tables
     ingest/      http (the only outbound path), robots, rss, pipeline
       collectors/  fx (live), sbp (blocked), ppra (live)
-    intelligence/ the Groq layer: profile, onboarding, config, tools, orchestrator
-    matching/    keywords, geography, tagger, dedupe, relevance
+    intelligence/ the Groq layer: profile, onboarding, config, tools,
+                 orchestrator, ask (the analyst), search, watchlist, alerting
+    matching/    keywords, geography, tagger, business_events (the event
+                 taxonomy), credibility, textsearch, dedupe, relevance
     pipeline/    insights, opportunities, analyst, projects, competitors
     providers/   swappable backends: llm/ (two paths, one tool-enabled), storage/
     scheduler/   job runner; advisory lock on PostgreSQL
     seed/        plans, indicator definitions
-  config/        categories/*.yaml, regions.yaml, sources.yaml
+  config/        categories/*.yaml, regions.yaml, sources.yaml,
+                 event_taxonomy.yaml, social.yaml
   scripts/       init_local_db, ingest, pipeline, run_intelligence,
                  intelligence_demo, create_user, gen_secrets
-  alembic/       migrations 0001-0006
+  alembic/       migrations 0001-0014
   tests/         unit/ (no database) - integration/ (needs PostgreSQL)
 frontend/
-  src/app/       dashboard, ai (findings + run log), feed, projects,
-                 competitors, opportunities, risks, prices, market, sources,
-                 profile, onboarding (assistant or form), login, signup
+  src/app/       dashboard, intelligence, search, ask, impact, alerts,
+                 projects, competitors, prices, trends, reports, social,
+                 profile, settings, onboarding (assistant or form),
+                 login, signup
   src/components/ app-shell (sidebar + guards), intelligence (cards, charts),
-                 ai-chat (onboarding thread), findings (facts vs reading)
+                 search (results + facets), analyst (facts vs estimates),
+                 alert-rules, watchlist, ai-chat (onboarding thread),
+                 findings (facts vs reading)
   src/lib/       API client (in-memory access token, single-flight refresh)
 infra/postgres/  extension bootstrap
 docs/SOURCES.md  every source, its terms, and what we store
@@ -619,6 +626,60 @@ Compliance with the letter of a robots file is not consent. **Get written
 permission before charging money for this.** Full details in
 `docs/SOURCES.md`.
 
+## Two classification axes
+
+A story is filed twice, and the second filing is what makes the archive
+searchable across the business.
+
+**Industry** comes from `config/categories/*.yaml` and answers *whose news is
+this*. **Business event** comes from `config/event_taxonomy.yaml` and answers
+*what kind of thing happened* — 37 types in seven groups, benchmarked against
+Contify's published 76 and cut to what this platform can actually detect from
+a headline plus a short publisher summary.
+
+The second axis exists because the first one cannot be searched across. The
+same price move is `input_price_change` under construction,
+`commodity_price_change` under agriculture and `fuel_price_change` under fuel:
+three names for one concept, and no way to ask for all of them. Every industry
+event type now declares which business event it is an instance of, and the
+loader refuses to start if one does not, so the two axes cannot drift apart.
+
+```
+                        industry axis          business-event axis
+  "OGRA raises diesel"  fuel                   energy_cost_change
+  "Cement bag up Rs30"  construction           input_price_change
+  "Mills shut on gas"   manufacturing          facility_shutdown
+  "NHA awards contract" construction           tender_or_contract
+```
+
+Twelve of the 37 types are named by no industry file at all — a contract
+award, an acquisition, a results announcement, a recall — and are reached by
+a second scanner built from the taxonomy's own phrases. A story the
+classifier cannot place is left null rather than filed under a catch-all,
+because a catch-all would be the largest bucket inside a week and would read
+as a classification.
+
+The axis is what makes three things expressible that were not before: a
+cross-industry search facet, an alert rule that says "any supply disruption",
+and a dashboard count that is not per-industry.
+
+## Where a claim comes from
+
+Every source carries a declared `tier` in `config/sources.yaml` —
+`official`, `wire`, `national`, `trade` or `aggregator` — and the field is
+required with no default, because the one thing a default would buy is not
+having to decide.
+
+Credibility is reported as **two numbers, never one**. *Authority* is the
+tier and does not move. *Reliability* is measured from the collector's own
+record: has this feed been delivering. A regulator whose site has returned
+500s for a week is still the authority on its own notifications and is
+currently not answering, and a reader deciding whether thin coverage means
+"nothing happened" or "we lost the feed" needs the second number on its own.
+They are combined only for ranking, and an outage can cost a source at most
+0.35 — so a week of failures at FBR never makes a re-posting site the better
+source for a tax notice.
+
 ## What is and is not built
 
 | Area | State |
@@ -628,7 +689,7 @@ permission before charging money for this.** Full details in
 | Tagging, geography gate, consolidation, relevance | **Done** |
 | Opportunities (PPRA), market indicators | **Done** |
 | Intelligence API and the signed-in UI | **Done** |
-| Scheduler (collection / indicators / opportunities / analysis / intelligence) | **Done** |
+| Scheduler (collection / indicators / opportunities / analysis / intelligence / social / forecast scoring) | **Done** |
 | AI analyst (why-it-matters, actions, impact estimate) | **Done** |
 | Conversational onboarding + business profile | **Done** |
 | Per-business intelligence configuration (versioned) | **Done** |
@@ -642,6 +703,14 @@ permission before charging money for this.** Full details in
 | Competitor intelligence | Not started |
 | Embeddings, what-if analysis | Not started |
 | In-app alerts from high-impact findings | **Done** |
+| Business-event taxonomy (37 cross-industry event types) | **Done** — the second classification axis; `config/event_taxonomy.yaml` |
+| Source credibility (declared tier + measured delivery) | **Done** |
+| Historical search with facets, over both axes | **Done** |
+| Watchlist: owner-defined competitors, suppliers, customers, keywords | **Done** |
+| Server-side alert rules and an alert inbox | **Done** — in-app; no email or WhatsApp provider exists |
+| AI business analyst (ask a question, cited answer) | **Done** — needs a model; facts and estimates returned apart |
+| Business impact & forecasting (financial, supply chain, per-event) | **Done** |
+| Forecast accuracy tracking (predictions scored against collected prices) | **Partial** — only inputs with a price collector can be scored; construction today |
 | Social intelligence (Mastodon, site RSS, licensed search) | **Done** — 2 of 11 platforms permit it; see `docs/SOCIAL_SOURCES.md` |
 | Daily recommendations, alert *delivery* (email/WhatsApp) | Not started |
 | Payments | Not started |

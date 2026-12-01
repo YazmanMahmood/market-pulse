@@ -3,6 +3,13 @@
 # Every entry here was fetched and confirmed to return items before it was
 # added. Adding a source is a config change; nothing in code enumerates them.
 #
+# `tier` says whose word a row carries: `official` for the body that made
+# the decision publishing it itself, then `wire`, `national`, `trade` and
+# `aggregator`. It is required on every entry and has no default, because
+# the only thing a default would buy is not having to decide. It feeds
+# ranking and the credibility shown beside each source; see
+# `app/matching/credibility.py` for what the tiers mean and what they do not.
+#
 # `store_full_text` controls whether the article body is persisted. It is
 # false for every publisher that has not granted permission: for those we keep
 # the title, the publisher's own RSS summary and a link back to the original.
@@ -24,6 +31,7 @@ sources:
   # the content, but the publisher has signalled it does not want AI use, so
   # full text stays off and we rely on the syndicated RSS summary only.
   - key: dawn_business
+    tier: national
     name: Dawn — Business
     domain: www.dawn.com
     feed_url: https://www.dawn.com/feeds/business
@@ -31,6 +39,7 @@ sources:
     publisher_policy: rss_only
 
   - key: dawn_home
+    tier: national
     name: Dawn — Home
     domain: www.dawn.com
     feed_url: https://www.dawn.com/feeds/home
@@ -40,6 +49,7 @@ sources:
   # --- Business Recorder ----------------------------------------------------
   # Same robots.txt shape and the same policy as Dawn.
   - key: brecorder_business_finance
+    tier: national
     name: Business Recorder — Business & Finance
     domain: www.brecorder.com
     feed_url: https://www.brecorder.com/feeds/business-finance
@@ -47,6 +57,7 @@ sources:
     publisher_policy: rss_only
 
   - key: brecorder_markets
+    tier: national
     name: Business Recorder — Markets
     domain: www.brecorder.com
     feed_url: https://www.brecorder.com/feeds/markets
@@ -54,6 +65,7 @@ sources:
     publisher_policy: rss_only
 
   - key: brecorder_latest
+    tier: national
     name: Business Recorder — Latest News
     domain: www.brecorder.com
     feed_url: https://www.brecorder.com/feeds/latest-news
@@ -63,6 +75,7 @@ sources:
   # --- The Express Tribune --------------------------------------------------
   # robots.txt: `User-agent: *` with an empty Disallow, i.e. nothing blocked.
   - key: tribune_business
+    tier: national
     name: The Express Tribune — Business
     domain: tribune.com.pk
     feed_url: https://tribune.com.pk/feed/business
@@ -73,6 +86,7 @@ sources:
   # robots.txt: `User-agent: *` with an empty Disallow.
   # Category 4 is Business; 1/2/3 are National/World/Sports and are not polled.
   - key: thenews_business
+    tier: national
     name: The News International — Business
     domain: www.thenews.com.pk
     feed_url: https://www.thenews.com.pk/rss/1/4
@@ -84,6 +98,7 @@ sources:
   # PerplexityBot with `Disallow: /`; the `*` group does not block /rss.
   # Same situation as Dawn, so the same answer: feed only, no bodies.
   - key: nation_business
+    tier: national
     name: The Nation — Business
     domain: www.nation.com.pk
     feed_url: https://www.nation.com.pk/rss/business
@@ -95,6 +110,7 @@ sources:
   # Entertainment — both were checked by reading the channel title, not by
   # trusting the number.
   - key: geo_business
+    tier: national
     name: Geo News — Business
     domain: www.geo.tv
     feed_url: https://www.geo.tv/rss/1/3
@@ -103,6 +119,7 @@ sources:
 
   # --- Pakistan Observer ----------------------------------------------------
   - key: pakobserver_business
+    tier: national
     name: Pakistan Observer — Business
     domain: pakobserver.net
     feed_url: https://pakobserver.net/category/business/feed/
@@ -114,6 +131,7 @@ sources:
   # The state news agency. Carries official announcements first, which is why
   # it is polled despite a thin feed.
   - key: app_business
+    tier: wire
     name: Associated Press of Pakistan — Business
     domain: www.app.com.pk
     feed_url: https://www.app.com.pk/category/business/feed/
@@ -124,6 +142,7 @@ sources:
   # --- ProPakistani ---------------------------------------------------------
   # Industry and policy coverage, strongest on telecom, tax and autos.
   - key: propakistani_business
+    tier: trade
     name: ProPakistani — Business
     domain: propakistani.pk
     feed_url: https://propakistani.pk/category/business/feed/
@@ -136,6 +155,7 @@ sources:
   # and the tagger lowers its minimum term length for Urdu, so these feeds
   # match without any translation step.
   - key: express_urdu_business
+    tier: national
     name: Express Urdu — Business
     domain: www.express.pk
     feed_url: https://www.express.pk/business/feed/
@@ -148,6 +168,7 @@ sources:
   # /rss/business.rss is a 404). Polled hourly because the volume is high and
   # most of it will not tag.
   - key: urdupoint_all
+    tier: aggregator
     name: UrduPoint — All news
     domain: www.urdupoint.com
     feed_url: https://www.urdupoint.com/rss/urdupoint.rss
@@ -160,6 +181,7 @@ sources:
   # Sports despite being Business on The News, which shares a parent group.
   # Checked by channel title, like the rest.
   - key: jang_national
+    tier: national
     name: Daily Jang — National
     domain: jang.com.pk
     feed_url: https://jang.com.pk/rss/1/1
@@ -178,6 +200,7 @@ sources:
   # The ticker also carries service announcements that are not market events;
   # those simply fail to tag and are never shown.
   - key: fbr_notifications
+    tier: official
     name: Federal Board of Revenue — Notifications
     domain: www.fbr.gov.pk
     feed_url: https://www.fbr.gov.pk/
@@ -191,6 +214,7 @@ sources:
   # Ministry of National Food Security & Research: tender and procurement
   # notices. Agriculture policy announcements live on the same page.
   - key: mnfsr_notices
+    tier: official
     name: Ministry of National Food Security & Research — Notices
     domain: mnfsr.gov.pk
     feed_url: https://mnfsr.gov.pk/
@@ -200,3 +224,50 @@ sources:
     publisher_policy: rss_only
     listing:
       row: '//li[.//div[contains(@class,"task-title")]]'
+
+  # --- Pakistan Bureau of Statistics ----------------------------------------
+  # The primary record for SPI, CPI, trade figures and large-scale
+  # manufacturing output. `IMPLEMENTATION.md` recorded PBS as uncollectable
+  # because its releases are monthly PDFs and nothing here reads a PDF; that
+  # is still true of the *documents*. What was missed is that the site runs
+  # WordPress and publishes an ordinary RSS feed of release announcements,
+  # with the headline carrying the indicator, the period and usually the
+  # direction -- "Weekly Sensitive Price Indicator (SPI) for the week ended
+  # on 26-11-2026".
+  #
+  # Verified 2026-11-30: robots.txt is `User-agent: * / Disallow:` with
+  # nothing excluded, the feed returns 200 with ten items, and the links
+  # resolve to release pages on the same host.
+  #
+  # Known limitation, recorded rather than worked around: a release headline
+  # names the indicator but not the number, so these rows are an index of
+  # what was published and when, not the series itself. Reading the figure
+  # still needs the PDF step that does not exist. The feed is worth having
+  # anyway -- an owner who learns that the SPI was published on Friday can
+  # go and read it, which is strictly better than not being told.
+  - key: pbs_releases
+    tier: official
+    name: Pakistan Bureau of Statistics — Releases
+    domain: www.pbs.gov.pk
+    feed_url: https://www.pbs.gov.pk/feed/
+    poll_minutes: 180
+    category_hints: [food, trade, manufacturing, agriculture]
+    publisher_policy: open
+
+  # --- Pakistan & Gulf Economist --------------------------------------------
+  # A weekly trade publication covering Pakistani banking, energy, textiles
+  # and agriculture. `trade` tier rather than `national`: narrower than a
+  # daily and better informed on its own beat, with less editing behind it.
+  #
+  # Verified 2026-11-30: robots.txt allows everything current (the long
+  # Disallow list is archive years and paginated indexes, none of which the
+  # feed links to) and asks for `Crawl-delay: 30`, which `ingest/http.py`
+  # already honours when it exceeds the default.
+  - key: pakistangulfeconomist
+    tier: trade
+    name: Pakistan & Gulf Economist
+    domain: www.pakistangulfeconomist.com
+    feed_url: https://www.pakistangulfeconomist.com/feed/
+    poll_minutes: 180
+    category_hints: [trade, manufacturing, agriculture, technology]
+    publisher_policy: rss_only

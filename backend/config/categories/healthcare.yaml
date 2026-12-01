@@ -108,31 +108,37 @@ entities:
 
 event_types:
   - key: drug_pricing
+    taxonomy: administered_price_change
     label: Drug pricing decision
     insight_category: cost_change
     phrases_en: [price increase allowed, DRAP notification, MRP revised, hardship category, deregulation]
     phrases_ur: [قیمتوں میں اضافہ, ڈریپ, نوٹیفکیشن]
   - key: shortage
+    taxonomy: supply_shortage
     label: Medicine or supply shortage
     insight_category: risk
     phrases_en: [medicine shortage, stock out, unavailable, API shortage, import delay]
     phrases_ur: [ادویات کی قلت, عدم دستیابی]
   - key: regulation_health
+    taxonomy: enforcement_action
     label: Licensing or inspection
     insight_category: regulatory_update
     phrases_en: [licence suspended, sealed, inspection, quackery, registration cancelled, PHC action]
     phrases_ur: [لائسنس معطل, سیل, عطائی, کارروائی]
   - key: public_programme
+    taxonomy: public_investment
     label: Public health programme
     insight_category: opportunity
     phrases_en: [Sehat Card, free treatment, vaccination campaign, new hospital, health budget, panel hospital]
     phrases_ur: [صحت کارڈ, مفت علاج, ویکسینیشن, نیا ہسپتال]
   - key: outbreak
+    taxonomy: weather_or_disaster
     label: Disease outbreak
     insight_category: market_trend
     phrases_en: [outbreak, dengue, measles, polio case, cases rose, epidemic]
     phrases_ur: [وبا, ڈینگی, پولیو, کیسز]
   - key: health_investment
+    taxonomy: project_announcement
     label: Facility investment
     insight_category: opportunity
     phrases_en: [new hospital, expansion, medical college, diagnostic centre, investment in health]

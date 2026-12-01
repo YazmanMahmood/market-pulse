@@ -386,6 +386,13 @@ export interface Insight {
   source_url: string | null;
   published_at: string | null;
   category_key: string | null;
+  /**
+   * The cross-industry business event. Null when the classifier could not
+   * place the story, which is honest for a background piece and renders as
+   * no badge rather than as "other".
+   */
+  event_taxonomy_key: string | null;
+  event_taxonomy_label: string | null;
   region_keys: string[];
   input_keys: string[];
   opportunity_deadline: string | null;
@@ -1394,5 +1401,683 @@ export const socialReports = {
 
   competitorActivity(weeks = 8): Promise<CompetitorActivity[]> {
     return apiRequest<CompetitorActivity[]>(`/api/v1/social/competitors${query({ weeks })}`);
+  },
+};
+
+// --- Business impact and forecasting -----------------------------------------
+//
+// The shapes here keep the product's central distinction on the wire, not
+// only in the UI. `facts` is what was collected and can be checked against a
+// source; `estimate` is what was projected and carries its own uncertainty.
+//
+// Two rules a client must not break:
+//
+//  * A `null` money field is NOT a zero. It means there was no turnover on
+//    file to compute from, which `estimate_basis` names and
+//    `money_unavailable_reason` explains. Render "Insufficient data".
+//  * `kind: "estimated"` series must never be drawn as though observed, and
+//    must never be concatenated onto an `"observed"` one.
+
+export type ImpactWindow = "7d" | "30d" | "3m" | "6m" | "1y" | "all";
+
+export const IMPACT_WINDOWS: { value: ImpactWindow; label: string }[] = [
+  { value: "7d", label: "7 days" },
+  { value: "30d", label: "30 days" },
+  { value: "3m", label: "3 months" },
+  { value: "6m", label: "6 months" },
+  { value: "1y", label: "1 year" },
+  { value: "all", label: "All" },
+];
+
+export type EstimateBasis = "owner_revenue" | "no_revenue_baseline" | "model_only";
+export type EventImpactDirection = "positive" | "negative" | "neutral";
+export type SupplyStatus = "healthy" | "watch" | "strained" | "disrupted" | "unknown";
+
+export interface ImpactSeriesPoint {
+  at: string;
+  value: number | null;
+}
+
+export interface ImpactSeries {
+  key: string;
+  label: string;
+  points: ImpactSeriesPoint[];
+  unit: string | null;
+  /** "observed" came from collected rows; "estimated" is a projection. */
+  kind: "observed" | "estimated";
+  source: string | null;
+}
+
+export interface MoneyTotal {
+  amount: number | null;
+  low: number | null;
+  high: number | null;
+  /** How many events in the window carried a rupee figure, and how many did not. */
+  priced_events: number;
+  unpriced_events: number;
+  complete: boolean;
+}
+
+export interface ImpactSupplyLink {
+  id: string;
+  kind: string;
+  name: string;
+  change_pct: number | null;
+  availability: string | null;
+  delay_days: number | null;
+  alternative: string | null;
+  note: string | null;
+  /** True when the figure came from a stored price observation. */
+  observed: boolean;
+}
+
+export interface ImpactScenario {
+  name: string;
+  revenue_pct: number | null;
+  probability: number | null;
+  narrative: string | null;
+}
+
+/** Collected. Every field was copied from a stored row. */
+export interface ImpactEventFacts {
+  finding_id: string;
+  what_happened: string;
+  who_announced: string | null;
+  happened_on: string | null;
+  source_name: string;
+  source_url: string;
+  industry: string | null;
+}
+
+/** Projected. Every field is an estimate. */
+export interface ImpactEventEstimate {
+  direction: EventImpactDirection;
+  severity: string;
+  horizon: string;
+  duration_note: string | null;
+
+  revenue_pct: number | null;
+  revenue_pct_low: number | null;
+  revenue_pct_high: number | null;
+  profit_pct: number | null;
+  operating_cost_pct: number | null;
+  supply_chain_pct: number | null;
+
+  revenue_amount_pkr: number | null;
+  revenue_amount_low_pkr: number | null;
+  revenue_amount_high_pkr: number | null;
+  cost_amount_pkr: number | null;
+  estimate_basis: EstimateBasis;
+  baseline_annual_revenue_pkr: number | null;
+  baseline_note: string | null;
+
+  supply_status: SupplyStatus;
+  delivery_delay_days: number | null;
+  supply_note: string | null;
+
+  scenarios: ImpactScenario[];
+  reasoning: string;
+  assumptions: string[];
+  recommended_actions: string[];
+  data_gaps: string[];
+  confidence: number;
+  /** When the estimate was made — not the event's own date. */
+  analysed_at: string;
+  producer: string;
+  model: string | null;
+}
+
+export interface ImpactEvent {
+  id: string;
+  facts: ImpactEventFacts;
+  estimate: ImpactEventEstimate;
+  supply_links: ImpactSupplyLink[];
+}
+
+export interface ImpactCoverage {
+  findings: number;
+  analysed: number;
+  pending: number;
+}
+
+export interface ImpactSummary {
+  window: ImpactWindow;
+  has_data: boolean;
+  events: number;
+
+  positive_events: number;
+  negative_events: number;
+  neutral_events: number;
+
+  gains: MoneyTotal;
+  losses: MoneyTotal;
+  net: MoneyTotal;
+  money_available: boolean;
+  money_unavailable_reason: string | null;
+
+  average_revenue_pct: number | null;
+  worst_revenue_pct: number | null;
+  best_revenue_pct: number | null;
+  average_confidence: number | null;
+
+  severity_counts: Record<string, number>;
+  horizon_counts: Record<string, number>;
+
+  supply_status: SupplyStatus;
+  supply_score: number | null;
+  supply_links_affected: number;
+  max_delivery_delay_days: number | null;
+
+  coverage: ImpactCoverage;
+}
+
+export interface ImpactCharts {
+  commodities: ImpactSeries[];
+  events: ImpactSeries[];
+  projection: ImpactSeries[];
+  /** History of the outlook, not of outcomes: every point is an estimate. */
+  cumulative_estimate: ImpactSeries[];
+  /**
+   * Forecast against collected outcome — the one chart where an observed
+   * and an estimated series legitimately share an axis. Empty until a
+   * forecast has actually been scored; a single line here would imply a
+   * comparison that was never made.
+   */
+  realised_vs_projected: ImpactSeries[];
+}
+
+/** One scored forecast: what was predicted, and what was then collected. */
+export interface ForecastCheck {
+  id: string;
+  subject: string;
+  metric: string;
+  status: "pending" | "resolved" | "unverifiable";
+  horizon: string;
+  /** An estimate. */
+  predicted_pct: number;
+  /** An observation. Null until the check has been settled. */
+  observed_pct: number | null;
+  absolute_error: number | null;
+  direction_correct: boolean | null;
+  baseline_price: number | null;
+  observed_price: number | null;
+  predicted_at: string;
+  due_at: string;
+  observed_at: string | null;
+  resolved_at: string | null;
+  source_note: string | null;
+}
+
+/**
+ * The forecasting track record.
+ *
+ * `has_data` false with a non-zero `pending` means forecasts exist but none
+ * has come due. That is not a 0% hit rate, and must not be rendered as one.
+ *
+ * `scope_note` is rendered verbatim: the hit rate covers input-price
+ * forecasts only, and letting a reader take it for the accuracy of the
+ * revenue estimates would overstate what was measured.
+ */
+export interface ImpactAccuracy {
+  window: ImpactWindow;
+  has_data: boolean;
+  scored: number;
+  pending: number;
+  unverifiable: number;
+  /** Mean |predicted - observed|, in percentage points. */
+  mean_absolute_error: number | null;
+  median_absolute_error: number | null;
+  /** Share of scored forecasts that called the direction right, 0..1. */
+  direction_hit_rate: number | null;
+  mean_signed_error: number | null;
+  by_horizon: Record<string, Record<string, number>>;
+  scope_note: string;
+  checks: ForecastCheck[];
+}
+
+export interface ImpactDashboard {
+  summary: ImpactSummary;
+  accuracy: ImpactAccuracy;
+  charts: ImpactCharts;
+  events: ImpactEvent[];
+  supply: ImpactSupplyLink[];
+  /** Set when the feature cannot run yet. Shown instead of empty charts. */
+  note: string | null;
+}
+
+export interface ImpactAnalyseResult {
+  analysed: number;
+  stored: number;
+  skipped_irrelevant: number;
+  rejected: number;
+  note: string | null;
+}
+
+export const impact = {
+  dashboard(window: ImpactWindow = "30d"): Promise<ImpactDashboard> {
+    return apiRequest<ImpactDashboard>(`/api/v1/impact/dashboard${query({ window })}`);
+  },
+
+  charts(window: ImpactWindow = "30d"): Promise<ImpactCharts> {
+    return apiRequest<ImpactCharts>(`/api/v1/impact/charts${query({ window })}`);
+  },
+
+  events(
+    filters: { window?: ImpactWindow; direction?: EventImpactDirection; limit?: number } = {},
+  ): Promise<ImpactEvent[]> {
+    return apiRequest<ImpactEvent[]>(`/api/v1/impact/events${query({ ...filters })}`);
+  },
+
+  event(id: string): Promise<ImpactEvent> {
+    return apiRequest<ImpactEvent>(`/api/v1/impact/events/${id}`);
+  },
+
+  accuracy(window: ImpactWindow = "30d", limit?: number): Promise<ImpactAccuracy> {
+    return apiRequest<ImpactAccuracy>(`/api/v1/impact/accuracy${query({ window, limit })}`);
+  },
+
+  supply(window: ImpactWindow = "30d"): Promise<ImpactSupplyLink[]> {
+    return apiRequest<ImpactSupplyLink[]>(`/api/v1/impact/supply${query({ window })}`);
+  },
+
+  analyse(payload: { force?: boolean; limit?: number } = {}): Promise<ImpactAnalyseResult> {
+    return apiRequest<ImpactAnalyseResult>("/api/v1/impact/analyse", {
+      method: "POST",
+      body: payload,
+    });
+  },
+};
+
+/* -------------------------------------------------------------------------
+ * The business-event taxonomy
+ *
+ * The second classification axis: what KIND of thing happened, independently
+ * of the industry it happened in. Loaded once and reused by the search
+ * filters and the alert-rule editor, both of which need the labels.
+ * ---------------------------------------------------------------------- */
+
+export interface BusinessEventGroup {
+  key: string;
+  label: string;
+  label_ur: string | null;
+}
+
+export interface BusinessEventType {
+  key: string;
+  label: string;
+  label_ur: string | null;
+  group: string;
+  /** The direction the type carries by definition, never a reading of one story. */
+  polarity: "positive" | "negative" | "neutral" | "mixed";
+  insight_category: InsightCategory;
+  /** Says what the type excludes as well as what it covers. Shown as help text. */
+  description: string;
+  phrase_count: number;
+}
+
+export interface EventTaxonomy {
+  version: number;
+  groups: BusinessEventGroup[];
+  types: BusinessEventType[];
+}
+
+/* -------------------------------------------------------------------------
+ * Historical search
+ * ---------------------------------------------------------------------- */
+
+export type SearchScope = "mine" | "market";
+export type SearchSort = "relevance" | "newest" | "oldest" | "credibility";
+
+export interface FacetValue {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface SearchHit {
+  insight: Insight;
+  /** Null in market scope: nothing matched it to this business. */
+  relevance: number | null;
+  reasons: MatchReason[];
+  read_at: string | null;
+  dismissed_at: string | null;
+  source_tier: string | null;
+  source_credibility: number;
+  source_credibility_reason: string;
+}
+
+export interface SearchPage {
+  items: SearchHit[];
+  total: number;
+  limit: number;
+  offset: number;
+  scope: SearchScope;
+  facets: Record<string, FacetValue[]>;
+  /** The relevance cliff fired: a short page is a fact, not a bug. */
+  truncated_by_relevance: boolean;
+  /** More rows matched than one search reads. Narrow the query. */
+  pool_exhausted: boolean;
+  /**
+   * Set only when a personalised search found nothing: how many rows the
+   * market-wide archive holds for the same query. Nothing happened and
+   * nothing reached you are different facts that look identical.
+   */
+  market_total: number | null;
+}
+
+export interface SearchQuery {
+  q?: string;
+  scope?: SearchScope;
+  eventTypes?: string[];
+  categories?: InsightCategory[];
+  categoryKeys?: string[];
+  regions?: string[];
+  inputKeys?: string[];
+  sourceTiers?: string[];
+  publishedFrom?: string;
+  publishedTo?: string;
+  includeDismissed?: boolean;
+  sort?: SearchSort;
+  limit?: number;
+  offset?: number;
+}
+
+function searchParams(options: SearchQuery): string {
+  const search = new URLSearchParams();
+  const single: Record<string, string | number | boolean | undefined> = {
+    q: options.q,
+    scope: options.scope,
+    published_from: options.publishedFrom,
+    published_to: options.publishedTo,
+    include_dismissed: options.includeDismissed,
+    sort: options.sort,
+    limit: options.limit,
+    offset: options.offset,
+  };
+  for (const [key, value] of Object.entries(single)) {
+    if (value !== undefined && value !== "") search.set(key, String(value));
+  }
+  // Repeated keys rather than one comma-joined value: the endpoint declares
+  // these as list parameters, and a comma inside a label would otherwise
+  // split one value into two.
+  const repeated: Array<[string, string[] | undefined]> = [
+    ["event_type", options.eventTypes],
+    ["category", options.categories],
+    ["category_key", options.categoryKeys],
+    ["region", options.regions],
+    ["input_key", options.inputKeys],
+    ["source_tier", options.sourceTiers],
+  ];
+  for (const [key, values] of repeated) {
+    for (const value of values ?? []) search.append(key, value);
+  }
+  const rendered = search.toString();
+  return rendered ? `?${rendered}` : "";
+}
+
+/* -------------------------------------------------------------------------
+ * Watch topics
+ * ---------------------------------------------------------------------- */
+
+export type WatchKind =
+  | "competitor"
+  | "supplier"
+  | "customer"
+  | "entity"
+  | "keyword"
+  | "topic";
+
+/** The kinds that name an organisation, and so may cross the industry gate. */
+export const NAMED_PARTY_KINDS: readonly WatchKind[] = [
+  "competitor",
+  "supplier",
+  "customer",
+  "entity",
+];
+
+export const WATCH_KIND_LABELS: Record<WatchKind, string> = {
+  competitor: "Competitor",
+  supplier: "Supplier",
+  customer: "Customer",
+  entity: "Organisation",
+  keyword: "Keyword",
+  topic: "Topic",
+};
+
+export interface WatchTopic {
+  id: string;
+  kind: WatchKind;
+  label: string;
+  term: string;
+  notify: boolean;
+  active: boolean;
+  /** generated is replaced on the next configuration rebuild; owner is not. */
+  origin: "owner" | "generated";
+  match_count: number;
+  last_matched_at: string | null;
+  created_at: string;
+}
+
+export interface Watchlist {
+  topics: WatchTopic[];
+  max_topics: number;
+  active_count: number;
+}
+
+/* -------------------------------------------------------------------------
+ * Alert rules and the inbox
+ * ---------------------------------------------------------------------- */
+
+export type AlertChannel = "in_app" | "email" | "whatsapp";
+export type AlertStatus = "pending" | "sent" | "read" | "dismissed";
+
+export interface AlertRuleInput {
+  name: string;
+  enabled: boolean;
+  channel: AlertChannel;
+  min_impact: ImpactLevel;
+  /** Empty means do not filter on this, not match nothing. */
+  event_taxonomy_keys: string[];
+  categories: string[];
+  region_keys: string[];
+  input_keys: string[];
+  requires_watch_topic: boolean;
+  max_per_day: number;
+}
+
+export interface AlertRule extends AlertRuleInput {
+  id: string;
+  last_fired_at: string | null;
+  fired_count: number;
+  created_at: string;
+  /** False when the channel has no provider. The rule still works in-app. */
+  channel_can_deliver: boolean;
+}
+
+export interface ServerAlert {
+  id: string;
+  insight_id: string | null;
+  channel: AlertChannel;
+  status: AlertStatus;
+  title: string;
+  body: string | null;
+  created_at: string;
+  delivered_at: string | null;
+  read_at: string | null;
+  failure_reason: string | null;
+  /** Null for alerts the monitoring agent or the social reader produced. */
+  rule_name: string | null;
+  reasons: MatchReason[];
+}
+
+export interface AlertPage {
+  items: ServerAlert[];
+  total: number;
+  unread: number;
+  limit: number;
+  offset: number;
+}
+
+/* -------------------------------------------------------------------------
+ * The AI business analyst
+ * ---------------------------------------------------------------------- */
+
+export interface CitedFact {
+  statement: string;
+  /** Verified against the retrieval ledger before it reached here. */
+  source_url: string;
+}
+
+export interface AnalystEstimate {
+  statement: string;
+  reasoning: string;
+  assumptions: string[];
+}
+
+export interface Citation {
+  url: string;
+  title: string;
+  source_name: string;
+  published_on: string | null;
+  kind: string;
+}
+
+export interface Answer {
+  conversation_id: string;
+  message_id: string;
+  question: string;
+  answer: string;
+  /** Attributed to a retrieved row. Rendered apart from estimates. */
+  facts: CitedFact[];
+  /** The analyst own inference, with its assumptions. Never a fact. */
+  estimates: AnalystEstimate[];
+  citations: Citation[];
+  insufficient_evidence: boolean;
+  follow_up: string | null;
+  rows_retrieved: number;
+  tool_calls: number;
+  /** Claims dropped for citing something the run never retrieved. */
+  rejected_citations: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  retrieval_note: string;
+}
+
+export interface ConversationTurn {
+  id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  citations: Citation[];
+  insufficient_evidence: boolean;
+  created_at: string;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  message_count: number;
+}
+
+export interface ConversationDetail extends Conversation {
+  messages: ConversationTurn[];
+}
+
+export const search = {
+  eventTaxonomy(): Promise<EventTaxonomy> {
+    return apiRequest<EventTaxonomy>("/api/v1/catalog/event-taxonomy");
+  },
+
+  run(options: SearchQuery = {}): Promise<SearchPage> {
+    return apiRequest<SearchPage>(`/api/v1/intelligence/search${searchParams(options)}`);
+  },
+};
+
+export const watchlist = {
+  list(): Promise<Watchlist> {
+    return apiRequest<Watchlist>("/api/v1/watchlist");
+  },
+
+  add(topic: { kind: WatchKind; label: string; notify?: boolean }): Promise<WatchTopic> {
+    return apiRequest<WatchTopic>("/api/v1/watchlist", {
+      method: "POST",
+      body: { kind: topic.kind, label: topic.label, notify: topic.notify ?? false },
+    });
+  },
+
+  update(id: string, changes: { notify?: boolean; active?: boolean }): Promise<WatchTopic> {
+    return apiRequest<WatchTopic>(`/api/v1/watchlist/${id}`, {
+      method: "PATCH",
+      body: changes,
+    });
+  },
+
+  remove(id: string): Promise<void> {
+    return apiRequest<void>(`/api/v1/watchlist/${id}`, { method: "DELETE" });
+  },
+};
+
+export const alerts = {
+  rules(): Promise<AlertRule[]> {
+    return apiRequest<AlertRule[]>("/api/v1/alert-rules");
+  },
+
+  createRule(rule: AlertRuleInput): Promise<AlertRule> {
+    return apiRequest<AlertRule>("/api/v1/alert-rules", { method: "POST", body: rule });
+  },
+
+  replaceRule(id: string, rule: AlertRuleInput): Promise<AlertRule> {
+    return apiRequest<AlertRule>(`/api/v1/alert-rules/${id}`, { method: "PUT", body: rule });
+  },
+
+  deleteRule(id: string): Promise<void> {
+    return apiRequest<void>(`/api/v1/alert-rules/${id}`, { method: "DELETE" });
+  },
+
+  list(
+    options: { unreadOnly?: boolean; limit?: number; offset?: number } = {},
+  ): Promise<AlertPage> {
+    return apiRequest<AlertPage>(
+      `/api/v1/alerts${query({
+        unread_only: options.unreadOnly,
+        limit: options.limit,
+        offset: options.offset,
+      })}`,
+    );
+  },
+
+  markRead(id: string): Promise<ServerAlert> {
+    return apiRequest<ServerAlert>(`/api/v1/alerts/${id}/read`, { method: "POST" });
+  },
+
+  markAllRead(): Promise<AlertPage> {
+    return apiRequest<AlertPage>("/api/v1/alerts/read-all", { method: "POST" });
+  },
+
+  /** Run the rules over what is already collected, so a new rule can be tried. */
+  evaluate(): Promise<AlertPage> {
+    return apiRequest<AlertPage>("/api/v1/alerts/evaluate", { method: "POST" });
+  },
+};
+
+export const analyst = {
+  ask(question: string, conversationId?: string): Promise<Answer> {
+    return apiRequest<Answer>("/api/v1/ai/ask", {
+      method: "POST",
+      body: { question, conversation_id: conversationId ?? null },
+    });
+  },
+
+  conversations(): Promise<Conversation[]> {
+    return apiRequest<Conversation[]>("/api/v1/ai/conversations");
+  },
+
+  conversation(id: string): Promise<ConversationDetail> {
+    return apiRequest<ConversationDetail>(`/api/v1/ai/conversations/${id}`);
+  },
+
+  deleteConversation(id: string): Promise<void> {
+    return apiRequest<void>(`/api/v1/ai/conversations/${id}`, { method: "DELETE" });
   },
 };

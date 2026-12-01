@@ -201,6 +201,12 @@ def build_insight(session: Session, event: Event) -> tuple[Insight | None, bool]
             existing.category = insight_category
         if existing.confidence is None or top.score > existing.confidence:
             existing.confidence = round(top.score, 4)
+        # Same rule as the category above, for the same reason: the first
+        # write-up of a petrol notification may carry no event vocabulary at
+        # all while the second does, and the merged item should keep the
+        # classification rather than the order the feeds happened to arrive.
+        if existing.event_taxonomy_key is None and event.event_taxonomy_key is not None:
+            existing.event_taxonomy_key = event.event_taxonomy_key
         existing.impact_level = impact_for(existing.confidence or top.score, existing.category)
         return existing, False
 
@@ -222,6 +228,7 @@ def build_insight(session: Session, event: Event) -> tuple[Insight | None, bool]
         source_url=event.source_url,
         published_at=event.published_at,
         category_key=top.category_key,
+        event_taxonomy_key=event.event_taxonomy_key,
         region_keys=list(event.region_keys or []),
         input_keys=input_keys,
         recommended_actions=[],

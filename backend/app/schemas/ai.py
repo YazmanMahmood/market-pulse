@@ -20,7 +20,12 @@ from typing import Any
 
 from pydantic import Field
 
-from app.db.models.enums import FindingStance, ImpactLevel, IntelligenceRunStatus
+from app.db.models.enums import (
+    FindingStance,
+    ImpactLevel,
+    IntelligenceRunStatus,
+    MessageRole,
+)
 from app.schemas.common import ApiModel
 
 MAX_MESSAGE_CHARS = 2000
@@ -246,3 +251,99 @@ class AIStatusOut(ApiModel):
     last_run_at: datetime | None = None
     last_run_status: IntelligenceRunStatus | None = None
     last_run_note: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# The analyst's question answering
+# ---------------------------------------------------------------------------
+
+
+class AskIn(ApiModel):
+    question: str = Field(min_length=3, max_length=500)
+    #: Continue an existing thread. Omitted starts a new one, named after
+    #: the question.
+    conversation_id: uuid.UUID | None = None
+
+
+class CitedFactOut(ApiModel):
+    """Something a retrieved item says. Never an inference.
+
+    `source_url` has been checked against this run's retrieval ledger before
+    it reaches here: a citation the backend did not fetch is dropped rather
+    than rendered as a link that goes somewhere unverified.
+    """
+
+    statement: str
+    source_url: str
+
+
+class EstimateOut(ApiModel):
+    """Something the analyst worked out. Never presented as established."""
+
+    statement: str
+    reasoning: str
+    assumptions: list[str] = Field(default_factory=list)
+
+
+class CitationOut(ApiModel):
+    url: str
+    title: str
+    source_name: str
+    published_on: str | None = None
+    kind: str
+
+
+class AnswerOut(ApiModel):
+    """One answer, with facts and estimates kept apart.
+
+    The split is the contract: `facts` are attributed to a retrieved row and
+    `estimates` are the model's own reasoning with its assumptions attached.
+    A client that renders them identically has removed the only thing that
+    lets a reader judge either, which is why they are two fields rather than
+    one block of prose.
+    """
+
+    conversation_id: uuid.UUID
+    message_id: uuid.UUID
+    question: str
+    answer: str
+    facts: list[CitedFactOut] = Field(default_factory=list)
+    estimates: list[EstimateOut] = Field(default_factory=list)
+    citations: list[CitationOut] = Field(default_factory=list)
+
+    # True when the archive did not hold enough to answer. A first-class
+    # outcome, not an error: a question the data cannot answer should cost
+    # one honest sentence rather than a confident paragraph.
+    insufficient_evidence: bool = False
+    follow_up: str | None = None
+
+    # How the answer was produced, so a thin one can be told from a cheap
+    # one. `rejected_citations` is how many claims were dropped for citing
+    # something the run never retrieved.
+    rows_retrieved: int = 0
+    tool_calls: int = 0
+    rejected_citations: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    retrieval_note: str = ""
+
+
+class ConversationTurnOut(ApiModel):
+    id: uuid.UUID
+    role: MessageRole
+    content: str
+    citations: list[CitationOut] = Field(default_factory=list)
+    insufficient_evidence: bool = False
+    created_at: datetime
+
+
+class ConversationOut(ApiModel):
+    id: uuid.UUID
+    title: str
+    created_at: datetime
+    updated_at: datetime
+    message_count: int = 0
+
+
+class ConversationDetailOut(ConversationOut):
+    messages: list[ConversationTurnOut] = Field(default_factory=list)

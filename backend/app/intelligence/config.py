@@ -40,6 +40,7 @@ from sqlalchemy.orm import Session
 from app.catalog.loader import category_keys, get_category, region_keys
 from app.db.models.ai import BusinessProfile, IntelligenceConfig
 from app.db.models.business import Business
+from app.db.models.enums import WatchKind
 from app.intelligence.fallback import PRODUCER as FALLBACK_PRODUCER
 from app.intelligence.fallback import build_fallback_payload
 from app.intelligence.profile import (
@@ -485,9 +486,29 @@ def _store_config(
 
     # Imported here rather than at module scope: the social layer imports
     # from this module, so a top-level import would close the cycle.
+    from app.intelligence.watchlist import sync_generated
     from app.social.watches import sync_for_business
 
     sync_for_business(session, business, config)
+
+    # Seed the owner-editable watchlist from what the model named, so the
+    # page is populated on day one rather than empty with an invitation.
+    # Only the two sections that name a *party* are seeded: a competitor or
+    # a supplier is a specific organisation, and those are the kinds the
+    # matcher lets reach past the industry gate. Commodities and regulatory
+    # areas are subject matter the catalog and the configuration already
+    # drive, and duplicating them here would double-count their weight.
+    #
+    # Everything written here is `origin=generated`, so the next rebuild
+    # replaces it and anything the owner typed survives.
+    sync_generated(
+        session,
+        business.id,
+        {
+            WatchKind.COMPETITOR: [item.name for item in plan.competitors],
+            WatchKind.ENTITY: [item.name for item in plan.government_departments],
+        },
+    )
 
     logger.info(
         "config: business=%s v%s producer=%s commodities=%d competitors=%d "

@@ -5,7 +5,7 @@ once per uvicorn worker; here there is a single process, and it additionally
 holds a PostgreSQL advisory lock so that a rolling restart, a second copy
 started by hand, or a scaled deployment cannot double-run ingestion.
 
-Six jobs, on intervals set by how often each source actually changes and by
+Seven jobs, on intervals set by how often each source actually changes and by
 what each one costs. Collection is nearly free and runs every half hour;
 the model-backed jobs -- the market analyst and the per-business monitoring
 agent -- run on their own timers and exit immediately when no model is
@@ -28,8 +28,10 @@ from app.core.logging import configure_logging
 from app.db.models.business import Business
 from app.db.models.enums import IntelligenceRunStatus
 from app.db.session import get_engine, get_session_factory
+from app.impact.accuracy import resolve_due_checks
 from app.ingest.collectors import run_collectors
 from app.ingest.pipeline import poll_all, sync_sources
+from app.intelligence import alerting
 from app.intelligence.orchestrator import run_all
 from app.matching.relevance import match_all
 from app.matching.tagger import tag_pending_articles
@@ -104,6 +106,27 @@ def run_opportunities() -> None:
         logger.info("matching: %s", match_all(session).summary())
     except Exception:
         logger.exception("opportunity run failed")
+        session.rollback()
+    finally:
+        session.close()
+
+
+def run_alerting() -> None:
+    """Fire the owner-written alert rules over recent matches.
+
+    Separate from `collection` and `opportunities`, both of which call
+    `match_all`, because a rule that has just been written should be tried
+    against what is already stored rather than waiting for the next news
+    cycle. The pass is idempotent -- an insight that already has an alert
+    for this business is skipped -- so running it on its own timer costs a
+    query per business when nothing is new.
+    """
+    session = get_session_factory()()
+    try:
+        logger.info("alerting: %s", alerting.run_all(session).summary())
+        session.commit()
+    except Exception:
+        logger.exception("alerting run failed")
         session.rollback()
     finally:
         session.close()
@@ -205,6 +228,31 @@ def run_social() -> None:
         session.close()
 
 
+def run_forecast_scoring() -> None:
+    """Score forecasts whose horizon has elapsed against collected prices.
+
+    Deliberately not done on the dashboard read. Resolving a check writes,
+    and a GET that scored its own forecasts would give different numbers
+    depending on who opened the page and when -- the accuracy figure has to
+    be a property of the data, not of the traffic.
+
+    Cheap and model-free: it reads price rows that were collected anyway and
+    does arithmetic. Re-running it is harmless because a resolved check is
+    never rescored.
+    """
+    session = get_session_factory()()
+    try:
+        result = resolve_due_checks(session)
+        session.commit()
+        if result.checked:
+            logger.info("forecast scoring %s", result.summary())
+    except Exception:
+        logger.exception("forecast scoring failed")
+        session.rollback()
+    finally:
+        session.close()
+
+
 def register_jobs(scheduler: BlockingScheduler) -> None:
     """Attach scheduled jobs.
 
@@ -279,6 +327,32 @@ def register_jobs(scheduler: BlockingScheduler) -> None:
         max_instances=1,
         coalesce=True,
         misfire_grace_time=3600,
+    )
+    # Twenty minutes, offset from everything that writes matches. Rules are
+    # the one part of the product a reader expects to respond to a change
+    # they just made, and the pass is a handful of queries when nothing has
+    # arrived since the last one.
+    scheduler.add_job(
+        run_alerting,
+        "interval",
+        minutes=20,
+        id="alerting",
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=600,
+    )
+    # Daily. A forecast comes due on the horizon's timescale -- a week at
+    # the shortest -- so checking more often would spend queries to discover
+    # nothing, and checking less often would leave scored results stale on
+    # the dashboard for days after the price that settled them arrived.
+    scheduler.add_job(
+        run_forecast_scoring,
+        "interval",
+        hours=24,
+        id="forecast_scoring",
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=7200,
     )
     logger.info("registered %s jobs", len(scheduler.get_jobs()))
 

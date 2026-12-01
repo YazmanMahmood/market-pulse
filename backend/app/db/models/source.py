@@ -54,6 +54,14 @@ class Source(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
+    # Whose word a row from this feed carries: `official`, `wire`,
+    # `national`, `trade` or `aggregator`. Mirrored from `config/sources.yaml`
+    # by `sync_sources` rather than joined at read time, because search ranks
+    # and filters on it on every query and the config lives in a file the
+    # database cannot see. Nullable only so the column could be added to a
+    # populated table; every synced row has one.
+    tier: Mapped[str | None] = mapped_column(String(16))
+
     # Dawn and Business Recorder both publish robots.txt rules that block AI
     # crawlers outright. We stay on RSS metadata plus a short excerpt for
     # every source by default; full text is opt-in per source and off until

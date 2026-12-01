@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import { AlertInbox, AlertRulesPanel } from "@/components/alert-rules";
 import { AppShell } from "@/components/app-shell";
 import { EmptyState } from "@/components/intelligence";
+import { WatchlistPanel } from "@/components/watchlist";
 import { IconAlerts, IconChevronRight, IconExternal } from "@/components/icons";
 import {
   Badge,
@@ -66,11 +68,61 @@ const SEVERITY_LABEL: Record<AlertSeverity, string> = {
 
 const KINDS = Object.keys(ALERT_KIND_LABEL) as AlertKind[];
 
+/**
+ * Two kinds of alert now coexist, and the tab makes the difference legible.
+ *
+ * **Rules** are server-side and standing: a rule you wrote, evaluated
+ * against every match, with the alert stored and the reason recorded. That
+ * is the one that survives closing the browser.
+ *
+ * **Thresholds** is the original derived view — a filter applied in this
+ * browser over rows the other sections already hold. It is kept because it
+ * needs no setup and answers "what is loud right now" immediately, and
+ * because deleting a working view to make room for a new one is not an
+ * improvement. Each tab says which it is rather than leaving a reader to
+ * discover that one of them never emails anybody.
+ */
 export default function AlertsPage() {
+  const [tab, setTab] = useState<"rules" | "thresholds">("rules");
+
   return (
     <AppShell title="Alerts">
-      <AlertsBody />
+      <PageHeader
+        title="Alerts"
+        description="What interrupts you, and why. Rules are stored on the server; thresholds are a live view over collected rows, held in this browser."
+        actions={
+          <Segmented
+            label="View"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: "rules" as const, label: "Rules", title: "Standing rules, stored" },
+              {
+                value: "thresholds" as const,
+                label: "Thresholds",
+                title: "A live view over what is already collected",
+              },
+            ]}
+          />
+        }
+      />
+      {tab === "rules" ? <RulesBody /> : <AlertsBody />}
     </AppShell>
+  );
+}
+
+function RulesBody() {
+  const [nonce, setNonce] = useState(0);
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="min-w-0">
+        <AlertInbox key={nonce} />
+      </div>
+      <div className="space-y-5">
+        <AlertRulesPanel onChanged={() => setNonce((value) => value + 1)} />
+        <WatchlistPanel />
+      </div>
+    </div>
   );
 }
 
@@ -146,21 +198,17 @@ function AlertsBody() {
 
   return (
     <>
-      <PageHeader
-        title="Alerts"
-        description="High-impact developments drawn from what has actually been collected, against thresholds you set."
-        actions={
-          <Segmented
-            label="Scope"
-            value={onlyUnseen ? "new" : "all"}
-            onChange={(next) => setOnlyUnseen(next === "new")}
-            options={[
-              { value: "all", label: "All" },
-              { value: "new", label: `New${unseenCount > 0 ? ` (${unseenCount})` : ""}` },
-            ]}
-          />
-        }
-      />
+      <div className="mb-4 flex justify-end">
+        <Segmented
+          label="Scope"
+          value={onlyUnseen ? "new" : "all"}
+          onChange={(next) => setOnlyUnseen(next === "new")}
+          options={[
+            { value: "all", label: "All" },
+            { value: "new", label: `New${unseenCount > 0 ? ` (${unseenCount})` : ""}` },
+          ]}
+        />
+      </div>
 
       <div className="stagger grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         <Stat

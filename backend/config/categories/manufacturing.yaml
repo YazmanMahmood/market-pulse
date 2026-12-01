@@ -123,31 +123,37 @@ entities:
 
 event_types:
   - key: energy_tariff
+    taxonomy: energy_cost_change
     label: Energy tariff change
     insight_category: cost_change
     phrases_en: [tariff increased, tariff revised, gas tariff, power tariff, fuel charges adjustment, FCA]
     phrases_ur: [ٹیرف میں اضافہ, بجلی مہنگی, گیس مہنگی]
   - key: duty_change
+    taxonomy: tax_or_duty_change
     label: Duty or SRO change
     insight_category: regulatory_update
     phrases_en: [regulatory duty, customs duty, SRO issued, duty exemption, tariff rationalisation]
     phrases_ur: [ڈیوٹی, ایس آر او, چھوٹ]
   - key: new_plant
+    taxonomy: project_announcement
     label: New plant or expansion
     insight_category: opportunity
     phrases_en: [new plant, production facility, expansion, BMR, capacity addition, groundbreaking, industrial park]
     phrases_ur: [نیا پلانٹ, توسیع, پیداواری صلاحیت, صنعتی زون]
   - key: input_shortage
+    taxonomy: supply_shortage
     label: Raw material shortage
     insight_category: risk
     phrases_en: [shortage, supply disruption, gas load shedding, import restriction, LC not opening]
     phrases_ur: [قلت, بندش, گیس لوڈشیڈنگ, درآمد پر پابندی]
   - key: export_demand
+    taxonomy: demand_shift
     label: Export orders and demand
     insight_category: market_trend
     phrases_en: [exports rose, export orders, GSP Plus, shipment, export target]
     phrases_ur: [برآمدات, آرڈر, ایکسپورٹ]
   - key: industrial_policy
+    taxonomy: subsidy_or_incentive
     label: Industrial policy
     insight_category: regulatory_update
     phrases_en: [industrial policy, incentive package, special economic zone, SEZ, subsidy]

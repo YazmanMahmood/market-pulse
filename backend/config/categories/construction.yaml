@@ -156,31 +156,37 @@ entities:
 # proposes a type when a phrase below matches.
 event_types:
   - key: input_price_change
+    taxonomy: input_price_change
     label: Input price change
     insight_category: cost_change
     phrases_en: [price hike, price increase, price cut, prices rise, prices fall, per bag, per tonne]
     phrases_ur: [قیمت میں اضافہ, قیمت میں کمی, مہنگا, سستا]
   - key: duty_or_tax_change
+    taxonomy: tax_or_duty_change
     label: Duty or tax change
     insight_category: regulatory_update
     phrases_en: [customs duty, regulatory duty, sales tax, withholding tax, FED, tax exemption]
     phrases_ur: [ڈیوٹی, ٹیکس, کسٹم ڈیوٹی, سیلز ٹیکس]
   - key: public_spending
+    taxonomy: public_investment
     label: Public spending or tender
     insight_category: opportunity
     phrases_en: [PSDP, development budget, tender, contract awarded, groundbreaking, uplift scheme]
     phrases_ur: [ترقیاتی بجٹ, ٹینڈر, ٹھیکہ, منصوبہ]
   - key: supply_disruption
+    taxonomy: supply_shortage
     label: Supply disruption
     insight_category: risk
     phrases_en: [shortage, supply halted, strike, kiln closure, transport strike, gas suspension]
     phrases_ur: [قلت, ہڑتال, بندش, رکاوٹ]
   - key: regulation
+    taxonomy: regulatory_approval
     label: Regulation or approval
     insight_category: regulatory_update
     phrases_en: [NOC, building bylaws, approval suspended, demolition, illegal construction]
     phrases_ur: [این او سی, منظوری, غیر قانونی تعمیر]
   - key: interest_rate
+    taxonomy: financing_cost_change
     label: Financing cost
     insight_category: market_trend
     phrases_en: [policy rate, interest rate, KIBOR, housing finance, mortgage]

@@ -1,0 +1,1152 @@
+# Business-event taxonomy.
+#
+# The *second* classification axis. `config/categories/*.yaml` says which
+# industry a story belongs to; this file says what KIND OF THING HAPPENED,
+# independently of industry. A diesel notification and a cement price rise
+# are the same kind of event — `input_price_change` — filed under `fuel` and
+# `construction` respectively, and a reader who wants every price move in
+# their supply chain needs the axis that crosses industries.
+#
+# Why it is separate from the per-category `event_types:` blocks
+# --------------------------------------------------------------
+# Those blocks are industry vocabulary: `input_price_change` in construction,
+# `commodity_price_change` in agriculture, `fuel_price_change` in fuel and
+# `price_revision` in retail are four keys for one concept, and none of them
+# can be filtered on across the archive. They stay, because they carry the
+# industry's own phrasing and decide the insight tab. Each one now declares a
+# `taxonomy:` key pointing here, so the two axes agree by construction rather
+# than by a lookup table someone has to remember to update.
+#
+# What may be added here
+# ----------------------
+# A type belongs in this file only if it is DETECTABLE from what this
+# platform actually stores — a headline plus roughly 300 characters of
+# publisher summary, or an official notice board's row text. Contify's
+# published taxonomy has 76 types and most of the remainder (patent filings,
+# insider trading, analyst recognition, executive compensation) depend on
+# filings and databases we do not collect. Listing one here would produce a
+# filter that is always empty, which reads as "this never happens in
+# Pakistan" rather than as "we cannot see it". So the list is shorter than
+# Contify's on purpose, and it grows when a source that can feed it is added.
+#
+# `polarity` is the direction the event type carries BY DEFINITION, not a
+# reading of any particular story: a shortage is negative whoever reports it,
+# a tender is an opportunity for a bidder. `mixed` means the direction
+# genuinely depends on which side of the market the reader sits on — a
+# support price is income to a grower and a cost to a mill. It is a label on
+# the type, never a sentiment score on an article.
+#
+# `insight_category` is the fallback tab for an insight whose industry
+# event-type did not already decide one. It mirrors InsightCategory in
+# app/db/models/enums.py.
+
+version: 1
+
+groups:
+  - key: pricing
+    label: Pricing & input costs
+    label_ur: قیمتیں اور لاگت
+  - key: policy
+    label: Policy, tax & regulation
+    label_ur: پالیسی اور ضوابط
+  - key: supply_chain
+    label: Supply chain & operations
+    label_ur: سپلائی چین
+  - key: demand
+    label: Demand & market conditions
+    label_ur: طلب اور مارکیٹ
+  - key: opportunity
+    label: Projects, tenders & investment
+    label_ur: منصوبے اور ٹینڈر
+  - key: corporate
+    label: Company & competitor activity
+    label_ur: کمپنیاں اور حریف
+  - key: disruption
+    label: Shocks & incidents
+    label_ur: حادثات اور خلل
+
+types:
+  # --- Pricing & input costs ------------------------------------------------
+  - key: input_price_change
+    label: Input or operating cost change
+    label_ur: خام مال اور لاگت میں تبدیلی
+    group: pricing
+    polarity: mixed
+    insight_category: cost_change
+    description: >-
+      The market price of a traded good or an operating cost line moved —
+      cement, steel, wheat, sugar, cotton, fertiliser, packaging, vehicle
+      list prices, rent, wages. Excludes an administered price set by a
+      regulator, which is `administered_price_change`, and energy and
+      freight, which have their own types.
+    phrases_en:
+      - price hike
+      - price increase
+      - price rise
+      - prices rise
+      - prices surge
+      - price cut
+      - price drop
+      - prices fall
+      - prices decline
+      - per bag
+      - per tonne
+      - per maund
+      - per 40 kg
+      - ex-mill price
+      - wholesale rate
+      - retail price
+      - costlier
+      - cheaper
+    phrases_ur:
+      - قیمت میں اضافہ
+      - قیمت میں کمی
+      - مہنگا
+      - سستا
+      - فی من
+      - فی بوری
+      - تھوک قیمت
+
+  - key: administered_price_change
+    label: Administered price notification
+    label_ur: سرکاری قیمت کا نوٹیفکیشن
+    group: pricing
+    polarity: mixed
+    insight_category: cost_change
+    description: >-
+      A price set or revised by an authority rather than by the market: OGRA
+      fortnightly petroleum prices, NEPRA tariff determinations, a notified
+      support price, a drug pricing policy order, a notified sugar or flour
+      rate. The distinguishing feature is a named authority and an effective
+      date.
+    phrases_en:
+      - price notification
+      - notifies new prices
+      - new prices notified
+      - notified price
+      - ex-depot price
+      - fortnightly review
+      - tariff determination
+      - tariff revision
+      - support price
+      - minimum support price
+      - price fixed at
+      - official rate
+      - maximum retail price
+    phrases_ur:
+      - سرکاری نرخ
+      - امدادی قیمت
+      - نوٹیفکیشن جاری
+      - نرخ مقرر
+
+  - key: energy_cost_change
+    label: Energy or fuel cost change
+    label_ur: توانائی اور ایندھن کی لاگت
+    group: pricing
+    polarity: mixed
+    insight_category: cost_change
+    description: >-
+      Electricity, gas, petroleum or coal cost to a business changed —
+      including fuel-charge adjustments, quarterly tariff adjustments, gas
+      tariff revisions and surcharges.
+    phrases_en:
+      - fuel charges adjustment
+      - fuel price adjustment
+      - quarterly tariff adjustment
+      - power tariff
+      - electricity tariff
+      - gas tariff
+      - petrol price
+      - petrol prices
+      - diesel price
+      - diesel prices
+      - petroleum prices
+      - high speed diesel
+      - furnace oil price
+      - coal price
+      - surcharge
+    phrases_ur:
+      - بجلی کے نرخ
+      - گیس کی قیمت
+      - پیٹرول کی قیمت
+      - ڈیزل کی قیمت
+      - ایندھن
+
+  - key: freight_cost_change
+    label: Freight, toll or logistics cost change
+    label_ur: مال برداری اور ٹول کی لاگت
+    group: pricing
+    polarity: mixed
+    insight_category: cost_change
+    description: >-
+      The cost of moving goods changed: freight rates, motorway tolls, port
+      handling charges, demurrage, container and shipping-line charges.
+    phrases_en:
+      - freight rate
+      - freight charges
+      - toll tax
+      - toll rate
+      - motorway toll
+      - handling charges
+      - demurrage
+      - detention charges
+      - container charges
+      - shipping charges
+      - transport fare
+    phrases_ur:
+      - کرایہ
+      - ٹول ٹیکس
+      - مال برداری
+
+  - key: financing_cost_change
+    label: Financing cost or monetary policy
+    label_ur: شرح سود اور مالیاتی پالیسی
+    group: pricing
+    polarity: mixed
+    insight_category: market_trend
+    description: >-
+      The cost of money moved: the SBP policy rate, KIBOR, a change in
+      refinance scheme terms, or a shift in lending conditions.
+    phrases_en:
+      - policy rate
+      - monetary policy
+      - interest rate
+      - discount rate
+      - KIBOR
+      - lending rate
+      - refinance scheme
+      - monetary policy committee
+    phrases_ur:
+      - شرح سود
+      - پالیسی ریٹ
+      - مانیٹری پالیسی
+
+  # --- Policy, tax & regulation --------------------------------------------
+  - key: tax_or_duty_change
+    label: Tax or duty change
+    label_ur: ٹیکس یا ڈیوٹی میں تبدیلی
+    group: policy
+    polarity: mixed
+    insight_category: regulatory_update
+    description: >-
+      A change to what a business owes: customs duty, regulatory duty,
+      additional customs duty, sales tax, FED, withholding tax, super tax,
+      advance tax, or an exemption or zero-rating of any of them.
+    phrases_en:
+      - customs duty
+      - regulatory duty
+      - additional customs duty
+      - sales tax
+      - general sales tax
+      - federal excise duty
+      - withholding tax
+      - advance tax
+      - super tax
+      - income tax ordinance
+      - tax exemption
+      - zero-rating
+      - tax relief
+      - SRO
+      - statutory regulatory order
+    phrases_ur:
+      - ٹیکس
+      - ڈیوٹی
+      - کسٹم ڈیوٹی
+      - سیلز ٹیکس
+      - ٹیکس چھوٹ
+
+  - key: trade_policy_change
+    label: Import or export policy change
+    label_ur: درآمد برآمد پالیسی
+    group: policy
+    polarity: mixed
+    insight_category: regulatory_update
+    description: >-
+      A change to what may cross the border and on what terms: an import ban
+      or permission, an export quota or allowance, a quantitative
+      restriction, a cash-margin requirement, an anti-dumping duty, or an
+      amendment to the Import or Export Policy Order.
+    phrases_en:
+      - import ban
+      - import policy order
+      - export policy order
+      - export quota
+      - import quota
+      - export ban
+      - export allowed
+      - import allowed
+      - quantitative restriction
+      - cash margin
+      - anti-dumping duty
+      - letter of credit
+      - trade agreement
+      - free trade agreement
+    phrases_ur:
+      - درآمد پر پابندی
+      - برآمد کی اجازت
+      - تجارتی معاہدہ
+
+  - key: regulatory_approval
+    label: Licence, approval or registration
+    label_ur: لائسنس اور منظوری
+    group: policy
+    polarity: mixed
+    insight_category: regulatory_update
+    description: >-
+      A permission a business needs was granted, refused, suspended or had
+      its terms changed: an NOC, a licence, a registration requirement, a
+      certification, an environmental or building approval.
+    phrases_en:
+      - no objection certificate
+      - NOC issued
+      - licence granted
+      - licence suspended
+      - license cancelled
+      - registration mandatory
+      - registration deadline
+      - approval granted
+      - approval suspended
+      - certification required
+      - permit
+    phrases_ur:
+      - این او سی
+      - لائسنس
+      - منظوری
+      - رجسٹریشن
+
+  - key: enforcement_action
+    label: Enforcement, penalty or inspection drive
+    label_ur: کارروائی اور جرمانہ
+    group: policy
+    polarity: negative
+    insight_category: risk
+    description: >-
+      An authority acted against businesses: a crackdown, sealing, raid,
+      penalty, show-cause notice, recovery drive, or a court order
+      restraining an activity.
+    phrases_en:
+      - crackdown
+      - sealed
+      - raid
+      - penalty imposed
+      - fine imposed
+      - show cause notice
+      - recovery drive
+      - stay order
+      - court orders
+      - banned
+      - confiscated
+      - action against
+    phrases_ur:
+      - کریک ڈاؤن
+      - سیل
+      - چھاپہ
+      - جرمانہ
+      - پابندی عائد
+
+  - key: subsidy_or_incentive
+    label: Subsidy, rebate or incentive scheme
+    label_ur: سبسڈی اور مراعات
+    group: policy
+    polarity: positive
+    insight_category: opportunity
+    description: >-
+      Public money or relief offered to a class of business: a subsidy, a
+      rebate, a duty drawback, a concessional financing window, a special
+      economic zone incentive, or a sector support package.
+    phrases_en:
+      - subsidy
+      - subsidised
+      - rebate
+      - duty drawback
+      - incentive package
+      - relief package
+      - concessional financing
+      - markup subsidy
+      - special economic zone
+      - support package
+      - bailout
+    phrases_ur:
+      - سبسڈی
+      - رعایت
+      - مراعاتی پیکج
+      - ریلیف پیکج
+
+  - key: standards_change
+    label: Standards, labelling or compliance rule
+    label_ur: معیارات اور ضوابط
+    group: policy
+    polarity: mixed
+    insight_category: regulatory_update
+    description: >-
+      A technical or procedural rule a business must now meet: a PSQCA
+      standard, a labelling or packaging requirement, a safety or emissions
+      rule, a mandatory digital invoicing or track-and-trace system, or an
+      SBP circular changing how payments, retention accounts or foreign
+      currency may be handled.
+    phrases_en:
+      - quality standard
+      - mandatory standard
+      - labelling requirement
+      - packaging rules
+      - safety rules
+      - emission standard
+      - track and trace
+      - digital invoicing
+      - e-invoicing
+      - compliance deadline
+      - PSQCA
+      - SBP circular
+      - retention account
+      - prudential regulations
+    phrases_ur:
+      - معیار
+      - لیبلنگ
+      - حفاظتی قواعد
+
+  # --- Supply chain & operations -------------------------------------------
+  - key: supply_shortage
+    label: Shortage or supply constraint
+    label_ur: قلت اور رسد میں کمی
+    group: supply_chain
+    polarity: negative
+    insight_category: risk
+    description: >-
+      Something needed is not available in the quantity the market wants:
+      a shortage, stock-out, rationing, load management, or a halt in
+      production or supply of an input.
+    phrases_en:
+      - shortage
+      - short supply
+      - stocks depleted
+      - supply halted
+      - supply suspended
+      - rationing
+      - load management
+      - gas load management
+      - production halted
+      - unavailable in market
+      - scarcity
+    phrases_ur:
+      - قلت
+      - کمیابی
+      - رسد معطل
+      - بندش
+
+  - key: logistics_disruption
+    label: Transport or logistics disruption
+    label_ur: نقل و حمل میں خلل
+    group: supply_chain
+    polarity: negative
+    insight_category: risk
+    description: >-
+      Goods cannot move as usual: a road or motorway closure, rail
+      suspension, border crossing closed, flight suspension, or a blockade.
+    phrases_en:
+      - road closed
+      - highway closed
+      - motorway closed
+      - route blocked
+      - blockade
+      - rail service suspended
+      - border closed
+      - crossing closed
+      - flights suspended
+      - traffic suspended
+      - convoy
+    phrases_ur:
+      - راستہ بند
+      - شاہراہ بند
+      - سرحد بند
+      - آمدورفت معطل
+
+  - key: port_or_customs_event
+    label: Port, customs or clearance event
+    label_ur: بندرگاہ اور کسٹم
+    group: supply_chain
+    polarity: mixed
+    insight_category: risk
+    description: >-
+      Movement through a port or customs changed: congestion, a backlog of
+      containers, a clearance delay, a new customs procedure, WeBOC or PSW
+      system changes, or a goods declaration rule.
+    phrases_en:
+      - port congestion
+      - containers stuck
+      - clearance delay
+      - customs clearance
+      - goods declaration
+      - WeBOC
+      - Pakistan Single Window
+      - berth
+      - cargo handling
+      - consignments held
+    phrases_ur:
+      - بندرگاہ
+      - کسٹم کلیئرنس
+      - کنٹینر
+
+  - key: industrial_action
+    label: Strike, protest or shutdown call
+    label_ur: ہڑتال اور احتجاج
+    group: supply_chain
+    polarity: negative
+    insight_category: risk
+    description: >-
+      Collective action stops or threatens to stop trade: a traders' strike,
+      a transporters' strike, a wheel-jam or shutter-down call, a labour
+      strike, or a protest blocking commerce.
+    phrases_en:
+      - strike
+      - shutter down
+      - wheel jam
+      - go slow
+      - protest
+      - sit-in
+      - dharna
+      - work boycott
+      - traders strike
+      - transporters strike
+    phrases_ur:
+      - ہڑتال
+      - پہیہ جام
+      - شٹر ڈاؤن
+      - احتجاج
+      - دھرنا
+
+  - key: utility_interruption
+    label: Power, gas, water or connectivity interruption
+    label_ur: بجلی گیس اور رابطے کی بندش
+    group: supply_chain
+    polarity: negative
+    insight_category: risk
+    description: >-
+      A utility or network a business runs on was cut or curtailed:
+      load-shedding, a gas suspension to the industrial or CNG sector, a grid
+      failure, a water shortage, or an internet, submarine-cable or mobile
+      service outage. Connectivity sits here because an exporter stopped by a
+      cable fault is stopped the same way a kiln is stopped by a gas cut.
+    phrases_en:
+      - load shedding
+      - loadshedding
+      - gas suspension
+      - gas supply cut
+      - gas supply suspended
+      - gas curtailment
+      # SSGC and SNGPL notices are reported in this exact shape, with the
+      # recipient named between the noun and the verb, so the contiguous
+      # phrases above never match them.
+      - supply to industry suspended
+      - supply to industries suspended
+      - supply to industry curtailed
+      - supply to industries curtailed
+      - power outage
+      - grid failure
+      - electricity suspended
+      - water shortage
+      - supply curtailed
+      - internet outage
+      - internet suspended
+      - submarine cable fault
+      - service disruption
+    phrases_ur:
+      - لوڈ شیڈنگ
+      - گیس بند
+      - بجلی بند
+      - پانی کی قلت
+
+  - key: facility_shutdown
+    label: Plant or facility shutdown
+    label_ur: پلانٹ کی بندش
+    group: supply_chain
+    polarity: negative
+    insight_category: risk
+    description: >-
+      A site stopped operating: a mill, plant, refinery or unit closed for
+      maintenance, on economic grounds, or permanently — or an institution
+      or market closed by order.
+    phrases_en:
+      - plant shutdown
+      - mills closed
+      - mill shut
+      - unit closed
+      - refinery shutdown
+      - annual turnaround
+      - production suspended
+      - factory closed
+      - operations suspended
+    phrases_ur:
+      - پلانٹ بند
+      - ملیں بند
+      - فیکٹری بند
+      - پیداوار معطل
+
+  - key: operating_calendar
+    label: Calendar, schedule or administrative event
+    label_ur: شیڈول اور انتظامی اعلان
+    group: supply_chain
+    polarity: neutral
+    insight_category: industry_intel
+    description: >-
+      A dated administrative decision that sets when business happens rather
+      than what it costs: an academic or examination calendar, a holiday or
+      vacation notification, a seasonal sowing or harvest window, a licensing
+      or auction round, a filing or registration deadline. Neutral by
+      definition — the date is the news, and whether it helps depends on who
+      is reading.
+    phrases_en:
+      - date sheet
+      - exam schedule
+      - examination schedule
+      - result announced
+      - holidays announced
+      - vacation announced
+      - reopening
+      - schedule announced
+      - deadline extended
+      - last date
+      - auction scheduled
+      - sowing season
+      - harvest season
+    phrases_ur:
+      - شیڈول
+      - تعطیلات
+      - آخری تاریخ
+      - نتائج کا اعلان
+
+  # --- Demand & market conditions ------------------------------------------
+  - key: demand_shift
+    label: Demand or sales shift
+    label_ur: طلب میں تبدیلی
+    group: demand
+    polarity: mixed
+    insight_category: market_trend
+    description: >-
+      Measured offtake moved: sales volumes, dispatches, consumption,
+      bookings or footfall rose or fell over a reported period.
+    phrases_en:
+      - sales rose
+      - sales fell
+      - sales decline
+      - sales growth
+      - dispatches
+      - offtake
+      - consumption rose
+      - consumption fell
+      - demand surge
+      - demand slump
+      - bookings
+    phrases_ur:
+      - فروخت میں اضافہ
+      - فروخت میں کمی
+      - طلب میں اضافہ
+      - کھپت
+
+  - key: trade_statistics
+    label: Trade or output statistics release
+    label_ur: تجارتی اعداد و شمار
+    group: demand
+    polarity: mixed
+    insight_category: market_trend
+    description: >-
+      An official statistical release: monthly trade figures, large-scale
+      manufacturing output, remittances, the current account, or production
+      and acreage estimates.
+    phrases_en:
+      - trade deficit
+      - trade surplus
+      - exports rose
+      - exports fell
+      - imports rose
+      - imports fell
+      - current account
+      - remittances
+      - large scale manufacturing
+      - LSM output
+      - production estimate
+      - acreage
+      - crop estimate
+      - provisional figures
+    phrases_ur:
+      - تجارتی خسارہ
+      - برآمدات
+      - درآمدات
+      - ترسیلات زر
+      - پیداوار کا تخمینہ
+
+  - key: inflation_data
+    label: Inflation or cost-of-living data
+    label_ur: مہنگائی کے اعداد و شمار
+    group: demand
+    polarity: mixed
+    insight_category: market_trend
+    description: >-
+      A released price-index reading: CPI, SPI, WPI, or a headline or core
+      inflation figure for a stated period.
+    phrases_en:
+      - consumer price index
+      - sensitive price indicator
+      - wholesale price index
+      - inflation rate
+      - headline inflation
+      - core inflation
+      - CPI
+      - SPI
+      - year-on-year inflation
+    phrases_ur:
+      - مہنگائی کی شرح
+      - صارف قیمت انڈیکس
+      - افراط زر
+
+  - key: currency_move
+    label: Exchange rate or reserves move
+    label_ur: شرح مبادلہ اور ذخائر
+    group: demand
+    polarity: mixed
+    insight_category: market_trend
+    description: >-
+      The rupee moved against a major currency, or foreign exchange reserves
+      changed materially. Relevant to anyone who imports or exports.
+    phrases_en:
+      - rupee gains
+      - rupee loses
+      - rupee depreciates
+      - rupee appreciates
+      - exchange rate
+      - interbank rate
+      - open market rate
+      - dollar rate
+      - foreign exchange reserves
+      - forex reserves
+    phrases_ur:
+      - روپیہ
+      - ڈالر کی قیمت
+      - زرمبادلہ ذخائر
+      - شرح مبادلہ
+
+  # --- Projects, tenders & investment --------------------------------------
+  - key: tender_or_contract
+    label: Tender, bid or contract award
+    label_ur: ٹینڈر اور ٹھیکہ
+    group: opportunity
+    polarity: positive
+    insight_category: opportunity
+    description: >-
+      A buying opportunity or its outcome: a tender floated, an expression of
+      interest, a prequalification notice, a bid deadline, or a contract
+      awarded to a named party.
+    phrases_en:
+      - tender
+      - tender notice
+      - invitation to bid
+      - expression of interest
+      - prequalification
+      - request for proposal
+      - bid deadline
+      - contract awarded
+      - awards contract
+      - award of contract
+      - awarded the contract
+      - contract signed
+      - letter of award
+      - lowest bidder
+    phrases_ur:
+      - ٹینڈر
+      - بولی
+      - ٹھیکہ
+      - معاہدہ
+
+  - key: public_investment
+    label: Public development spending
+    label_ur: ترقیاتی اخراجات
+    group: opportunity
+    polarity: positive
+    insight_category: opportunity
+    description: >-
+      Government money allocated or released for development: a PSDP or ADP
+      allocation, a released tranche, an approved scheme, or a budgeted
+      uplift programme.
+    phrases_en:
+      - PSDP
+      - public sector development programme
+      - annual development programme
+      - development budget
+      - funds released
+      - funds allocated
+      - scheme approved
+      - ECNEC approved
+      - CDWP approved
+      - uplift scheme
+    phrases_ur:
+      - ترقیاتی بجٹ
+      - فنڈز جاری
+      - منصوبہ منظور
+
+  - key: project_announcement
+    label: New project or capacity announcement
+    label_ur: نئے منصوبے کا اعلان
+    group: opportunity
+    polarity: positive
+    insight_category: opportunity
+    description: >-
+      A capital project was announced, launched or completed: a
+      groundbreaking, a new plant or line, a motorway or dam, a housing
+      scheme, or an expansion with a stated capacity or value.
+    phrases_en:
+      - groundbreaking
+      - foundation stone
+      - new plant
+      - new unit
+      - expansion project
+      - capacity expansion
+      - project launched
+      - project completed
+      - inaugurated
+      - commissioning
+      - brownfield
+      - greenfield
+    phrases_ur:
+      - سنگ بنیاد
+      - نیا منصوبہ
+      - توسیع
+      - افتتاح
+
+  - key: investment_or_funding
+    label: Investment, FDI or financing deal
+    label_ur: سرمایہ کاری اور فنانسنگ
+    group: opportunity
+    polarity: positive
+    insight_category: opportunity
+    description: >-
+      Capital committed: foreign direct investment, an MoU to invest, a
+      syndicated loan, an IFI or bilateral facility, a sukuk or bond issue,
+      or a funding round.
+    phrases_en:
+      - foreign direct investment
+      - FDI
+      - investment agreement
+      - memorandum of understanding
+      - MoU signed
+      - syndicated loan
+      - credit facility
+      - World Bank
+      - Asian Development Bank
+      - IMF tranche
+      - sukuk
+      - bond issue
+      - funding round
+      - raises investment
+    phrases_ur:
+      - سرمایہ کاری
+      - مفاہمتی یادداشت
+      - قرض کی منظوری
+
+  # --- Company & competitor activity ---------------------------------------
+  - key: company_results
+    label: Company financial results
+    label_ur: کمپنی کے مالی نتائج
+    group: corporate
+    polarity: mixed
+    insight_category: competitor_update
+    description: >-
+      A listed or large company reported performance: profit, loss, revenue,
+      earnings per share, or a dividend or bonus announcement.
+    phrases_en:
+      - profit after tax
+      - net profit
+      - posts profit
+      - posts loss
+      - earnings per share
+      - quarterly results
+      - half year results
+      - financial results
+      - dividend announced
+      - bonus shares
+      - topline revenue
+    phrases_ur:
+      - منافع
+      - خسارہ
+      - مالی نتائج
+      - منافع کا اعلان
+
+  - key: new_offering
+    label: New product, service or outlet
+    label_ur: نئی مصنوعات یا برانچ
+    group: corporate
+    polarity: mixed
+    insight_category: competitor_update
+    description: >-
+      A company brought something to market: a product or model launch, a
+      service introduction, a new branch, store or depot, or an entry into a
+      new city or segment.
+    phrases_en:
+      - launches
+      - unveils
+      - introduces
+      - rolls out
+      - new model
+      - new variant
+      - new branch
+      - new outlet
+      - opens store
+      - enters market
+      - market entry
+    phrases_ur:
+      - متعارف
+      - لانچ
+      - نئی برانچ
+      - نیا ماڈل
+
+  - key: partnership_or_jv
+    label: Partnership, joint venture or distribution deal
+    label_ur: شراکت داری اور مشترکہ منصوبہ
+    group: corporate
+    polarity: mixed
+    insight_category: competitor_update
+    description: >-
+      Two parties agreed to work together: a joint venture, a strategic
+      partnership, a distribution or dealership agreement, a licensing deal,
+      or a supply agreement between named companies.
+    phrases_en:
+      - joint venture
+      - strategic partnership
+      - partners with
+      - tie-up
+      - distribution agreement
+      - dealership
+      - licensing agreement
+      - supply agreement
+      - collaboration agreement
+    phrases_ur:
+      - مشترکہ منصوبہ
+      - شراکت داری
+      - معاہدہ طے
+
+  - key: ownership_change
+    label: Acquisition, merger or divestment
+    label_ur: خرید و فروخت اور انضمام
+    group: corporate
+    polarity: mixed
+    insight_category: competitor_update
+    description: >-
+      Ownership of a business or asset changed hands: an acquisition, a
+      merger, a stake sale, a privatisation, or a divestment.
+    phrases_en:
+      - acquisition
+      - acquires
+      - merger
+      - merges with
+      - stake sale
+      - sells stake
+      - buys stake
+      - takeover
+      - privatisation
+      - divestment
+      - scheme of arrangement
+    phrases_ur:
+      - خریداری
+      - انضمام
+      - حصص کی فروخت
+      - نجکاری
+
+  - key: management_change
+    label: Leadership or management change
+    label_ur: انتظامی تبدیلی
+    group: corporate
+    polarity: neutral
+    insight_category: competitor_update
+    description: >-
+      Who runs an organisation changed: a chief executive, chairman, managing
+      director or board appointment, resignation or removal — including the
+      head of a regulator or ministry whose decisions affect the industry.
+    phrases_en:
+      - appointed chief executive
+      - new CEO
+      - appointed chairman
+      - managing director appointed
+      - resigns
+      - steps down
+      - board appoints
+      - takes charge
+      - removed from post
+    phrases_ur:
+      - تقرری
+      - مستعفی
+      - عہدہ سنبھال لیا
+
+  - key: business_closure
+    label: Business closure, layoffs or exit
+    label_ur: کاروبار کی بندش اور برطرفیاں
+    group: corporate
+    polarity: negative
+    insight_category: risk
+    description: >-
+      A business wound down or shed capacity for commercial reasons: a
+      permanent closure, a wind-up, an exit from the Pakistani market, mass
+      layoffs, or insolvency.
+    phrases_en:
+      - winding up
+      - ceases operations
+      - exits Pakistan
+      - shuts down operations
+      - layoffs
+      - lay off
+      - retrenchment
+      - insolvency
+      - liquidation
+      - bankruptcy
+    phrases_ur:
+      - کاروبار بند
+      - برطرفیاں
+      - دیوالیہ
+
+  - key: legal_dispute
+    label: Litigation or commercial dispute
+    label_ur: قانونی تنازع
+    group: corporate
+    polarity: negative
+    insight_category: risk
+    description: >-
+      A dispute entered a formal process: a suit filed, arbitration, a
+      tribunal or appellate ruling, a competition-commission proceeding, or a
+      tax demand contested in court.
+    phrases_en:
+      - files suit
+      - lawsuit
+      - arbitration
+      - tribunal
+      - appellate
+      - petition filed
+      - Competition Commission
+      - cartelisation
+      - anti-competitive
+      - verdict reserved
+      - court ruling
+    phrases_ur:
+      - مقدمہ
+      - عدالت
+      - اپیل
+      - فیصلہ
+
+  # --- Shocks & incidents ---------------------------------------------------
+  - key: weather_or_disaster
+    label: Natural hazard, weather or disease outbreak
+    label_ur: قدرتی آفات اور وبا
+    group: disruption
+    polarity: negative
+    insight_category: risk
+    description: >-
+      A natural event with commercial consequences: flooding, heavy rain,
+      drought, heatwave, frost, locusts, an earthquake, a smog emergency
+      restricting industry, or a disease outbreak that closes premises or
+      moves demand. Grouped together because they share a shape — an
+      external shock nobody in the market chose, with a season or a
+      geography attached.
+    phrases_en:
+      - flood
+      - flooding
+      - heavy rain
+      - monsoon
+      - drought
+      - heatwave
+      - cold wave
+      - frost
+      - locust
+      - earthquake
+      - landslide
+      - smog emergency
+      - crop damage
+      - outbreak
+      - epidemic
+      - dengue
+      - polio case
+    phrases_ur:
+      - سیلاب
+      - بارش
+      - خشک سالی
+      - گرمی کی لہر
+      - ٹڈی دل
+      - زلزلہ
+      - اسموگ
+
+  - key: security_incident
+    label: Security incident affecting operations
+    label_ur: سکیورٹی واقعہ
+    group: disruption
+    polarity: negative
+    insight_category: risk
+    description: >-
+      Violence or a security measure interrupted commerce: an attack on a
+      site, convoy or worker, a curfew, a section-144 order, or a security
+      closure of a route or market.
+    phrases_en:
+      - attack on
+      - blast
+      - security threat
+      - curfew
+      - section 144
+      - law and order
+      - kidnapping
+      - security forces
+      - market closed for security
+    phrases_ur:
+      - حملہ
+      - دھماکہ
+      - کرفیو
+      - امن و امان
+
+  - key: quality_or_recall
+    label: Quality failure, contamination or recall
+    label_ur: معیار کی خرابی اور واپسی
+    group: disruption
+    polarity: negative
+    insight_category: risk
+    description: >-
+      A product failed in a way that reaches the market: a recall, a
+      contamination or adulteration finding, a substandard-goods seizure, or
+      a food-authority condemnation.
+    phrases_en:
+      - recall
+      - recalled
+      - substandard
+      - adulteration
+      - adulterated
+      - contaminated
+      - unfit for consumption
+      - samples failed
+      - food authority
+      - condemned
+    phrases_ur:
+      - ملاوٹ
+      - غیر معیاری
+      - ناقص
+      - واپس منگوا
+
+  - key: fraud_or_default
+    label: Fraud, default or financial misconduct
+    label_ur: فراڈ اور نادہندگی
+    group: disruption
+    polarity: negative
+    insight_category: risk
+    description: >-
+      Money was lost or withheld improperly: a payment default, loan default,
+      cheque dishonour, embezzlement, tax fraud, smuggling or a scam
+      affecting a named sector.
+    phrases_en:
+      - default on payment
+      - loan default
+      - defaulted
+      - embezzlement
+      - fraud
+      - scam
+      - money laundering
+      - tax evasion
+      - smuggling
+      - fake invoices
+      - flying invoices
+    phrases_ur:
+      - فراڈ
+      - نادہندہ
+      - اسمگلنگ
+      - ٹیکس چوری
+      - جعلی

@@ -20,6 +20,7 @@ from app.catalog.schemas import Category, Regions
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "config"
 CATEGORIES_DIR = CONFIG_DIR / "categories"
 REGIONS_FILE = CONFIG_DIR / "regions.yaml"
+EVENT_TAXONOMY_FILE = CONFIG_DIR / "event_taxonomy.yaml"
 
 
 class CatalogError(RuntimeError):
@@ -108,7 +109,7 @@ def catalog_version() -> str:
     is detectable: the row says which revision of the config produced it.
     """
     digest = hashlib.sha256()
-    for path in [REGIONS_FILE, *sorted(CATEGORIES_DIR.glob("*.yaml"))]:
+    for path in [REGIONS_FILE, EVENT_TAXONOMY_FILE, *sorted(CATEGORIES_DIR.glob("*.yaml"))]:
         digest.update(path.name.encode("utf-8"))
         digest.update(path.read_bytes())
     return digest.hexdigest()[:12]
@@ -119,3 +120,13 @@ def reload_catalog() -> None:
     load_categories.cache_clear()
     load_regions.cache_clear()
     catalog_version.cache_clear()
+
+    # Imported here rather than at module scope: both modules read this one,
+    # so a top-level import would be a cycle. A test that reloads the
+    # categories and leaves a scanner compiled from the old ones behind would
+    # be worse than the indirection.
+    from app.catalog.events import reload_event_taxonomy
+    from app.matching.business_events import reload_business_events
+
+    reload_event_taxonomy()
+    reload_business_events()

@@ -140,31 +140,37 @@ entities:
 
 event_types:
   - key: commodity_price_change
+    taxonomy: input_price_change
     label: Commodity price change
     insight_category: cost_change
     phrases_en: [price per kg, retail price, wholesale rate, price hike, price cut, mandi rate]
     phrases_ur: [قیمت, فی کلو, مہنگا, سستا, منڈی ریٹ, نرخ]
   - key: support_price
+    taxonomy: administered_price_change
     label: Support or official price
     insight_category: regulatory_update
     phrases_en: [support price, official rate, price list issued, notified rate, price control]
     phrases_ur: [امدادی قیمت, سرکاری نرخ, نرخ نامہ, قیمت مقرر]
   - key: trade_restriction
+    taxonomy: trade_policy_change
     label: Import or export decision
     insight_category: risk
     phrases_en: [export ban, import allowed, duty free import, quota, export permission]
     phrases_ur: [برآمد پر پابندی, درآمد, کوٹہ, اجازت]
   - key: supply_shortage
+    taxonomy: supply_shortage
     label: Shortage or hoarding
     insight_category: risk
     phrases_en: [shortage, hoarding, artificial shortage, stocks seized, crisis]
     phrases_ur: [قلت, ذخیرہ اندوزی, بحران, مصنوعی قلت]
   - key: enforcement
+    taxonomy: enforcement_action
     label: Inspection or enforcement
     insight_category: regulatory_update
     phrases_en: [price magistrate, fined, sealed, crackdown, inspection, food authority]
     phrases_ur: [جرمانہ, سیل, کریک ڈاؤن, چھاپہ, فوڈ اتھارٹی]
   - key: input_cost
+    taxonomy: energy_cost_change
     label: Input or utility cost
     insight_category: cost_change
     phrases_en: [fuel price, electricity tariff, gas tariff, transport cost, packaging cost]

@@ -130,31 +130,37 @@ entities:
 
 event_types:
   - key: price_notification
+    taxonomy: administered_price_change
     label: Price notification
     insight_category: cost_change
     phrases_en: [price notification, fortnightly review, new prices, prices revised, effective from, ex-depot]
     phrases_ur: [نئی قیمتیں, قیمتوں کا اعلان, نظرثانی, اضافہ, کمی]
   - key: levy_or_tax_change
+    taxonomy: tax_or_duty_change
     label: Levy or tax change
     insight_category: regulatory_update
     phrases_en: [petroleum levy, PDL, sales tax on petroleum, GST on fuel, carbon levy]
     phrases_ur: [پٹرولیم لیوی, ٹیکس, جی ایس ٹی]
   - key: supply_disruption
+    taxonomy: supply_shortage
     label: Supply disruption
     insight_category: risk
     phrases_en: [fuel shortage, dry pumps, supply suspended, refinery shutdown, tanker strike]
     phrases_ur: [قلت, پٹرول کی قلت, ہڑتال, بندش, ٹینکر ہڑتال]
   - key: margin_change
+    taxonomy: administered_price_change
     label: Dealer margin change
     insight_category: cost_change
     phrases_en: [dealer margin, OMC margin, commission increased, margin revised]
     phrases_ur: [ڈیلر مارجن, کمیشن]
   - key: exchange_rate
+    taxonomy: currency_move
     label: Exchange rate or crude move
     insight_category: market_trend
     phrases_en: [rupee depreciation, dollar rate, Brent, crude oil prices, import bill]
     phrases_ur: [ڈالر, روپے کی قدر, خام تیل]
   - key: regulation
+    taxonomy: enforcement_action
     label: Licensing or regulation
     insight_category: regulatory_update
     phrases_en: [licence suspended, OGRA action, storage requirement, sealed, illegal sale]

@@ -129,31 +129,37 @@ entities:
 
 event_types:
   - key: support_price
+    taxonomy: administered_price_change
     label: Support price decision
     insight_category: cost_change
     phrases_en: [support price, procurement target, minimum price fixed, procurement drive]
     phrases_ur: [امدادی قیمت, خریداری, سرکاری قیمت]
   - key: fertiliser_supply
+    taxonomy: input_price_change
     label: Fertiliser price or supply
     insight_category: cost_change
     phrases_en: [urea price, DAP price, fertiliser shortage, subsidy on fertiliser, black marketing]
     phrases_ur: [یوریا, کھاد کی قیمت, کھاد کی قلت, سبسڈی]
   - key: water_or_weather
+    taxonomy: weather_or_disaster
     label: Water or weather event
     insight_category: risk
     phrases_en: [water shortage, drought, flood, heavy rain, heatwave, crop damage, locust]
     phrases_ur: [پانی کی قلت, خشک سالی, سیلاب, بارش, فصل کا نقصان, ٹڈی دل]
   - key: crop_estimate
+    taxonomy: trade_statistics
     label: Crop estimate or output
     insight_category: market_trend
     phrases_en: [crop estimate, production target, bumper crop, yield, sowing area, harvest]
     phrases_ur: [فصل, پیداوار, کاشت, کٹائی]
   - key: trade_policy
+    taxonomy: trade_policy_change
     label: Import or export decision
     insight_category: regulatory_update
     phrases_en: [export allowed, import of wheat, export ban, quota, duty free import]
     phrases_ur: [برآمد کی اجازت, درآمد, پابندی, کوٹہ]
   - key: agri_scheme
+    taxonomy: subsidy_or_incentive
     label: Government scheme or subsidy
     insight_category: opportunity
     phrases_en: [kisan card, agriculture package, interest free loan, subsidy scheme, solar tubewell]

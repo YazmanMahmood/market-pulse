@@ -82,6 +82,14 @@ class Insight(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     region_keys: Mapped[list[str]] = mapped_column(JSONBType, nullable=False, default=list)
     input_keys: Mapped[list[str]] = mapped_column(JSONBType, nullable=False, default=list)
 
+    # The cross-industry business event, copied from the event this insight
+    # was built from. Denormalised deliberately: search filters and alert
+    # rules read it on every query, `event_id` is nullable and is cleared
+    # when an event is deleted, and a consolidated insight keeps the
+    # classification of the write-up that carried one even after the row it
+    # came from is gone.
+    event_taxonomy_key: Mapped[str | None] = mapped_column(String(64))
+
     # Opportunity-only, null elsewhere.
     opportunity_deadline: Mapped[date | None] = mapped_column(Date)
     opportunity_reference: Mapped[str | None] = mapped_column(String(120))
@@ -118,6 +126,7 @@ class Insight(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Index("ix_insights_category_published", "category", "published_at"),
         Index("ix_insights_business", "business_id"),
         Index("ix_insights_producer", "producer"),
+        Index("ix_insights_taxonomy_published", "event_taxonomy_key", "published_at"),
     )
 
     def __repr__(self) -> str:

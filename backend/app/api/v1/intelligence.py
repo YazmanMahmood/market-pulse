@@ -16,7 +16,7 @@ match table holds.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -34,14 +34,19 @@ from app.db.models.intelligence import (
     MarketIndicator,
 )
 from app.db.models.source import Article, Source
+from app.intelligence import search
+from app.matching import credibility
 from app.schemas.intelligence import (
     CategoryCountOut,
     DashboardOut,
+    FacetValueOut,
     FeedItemOut,
     FeedPageOut,
     IndicatorOut,
     IndicatorPointOut,
     InsightOut,
+    SearchHitOut,
+    SearchPageOut,
     SourceStatusOut,
 )
 
@@ -288,19 +293,33 @@ def read_sources(db: DbDep, business: CurrentOwnedBusiness) -> list[SourceStatus
         .group_by(Source.id)
         .order_by(Source.key)
     ).all()
-    return [
-        SourceStatusOut(
-            key=source.key,
-            name=source.name,
-            domain=source.domain,
-            enabled=source.enabled,
+    out: list[SourceStatusOut] = []
+    for source, count in rows:
+        standing = credibility.assess(
+            tier=source.tier,
+            consecutive_failures=source.consecutive_failures,
             last_fetched_at=source.last_fetched_at,
             last_status=source.last_status,
-            consecutive_failures=source.consecutive_failures,
-            article_count=count,
+            enabled=source.enabled,
         )
-        for source, count in rows
-    ]
+        out.append(
+            SourceStatusOut(
+                key=source.key,
+                name=source.name,
+                domain=source.domain,
+                enabled=source.enabled,
+                last_fetched_at=source.last_fetched_at,
+                last_status=source.last_status,
+                consecutive_failures=source.consecutive_failures,
+                article_count=count,
+                tier=standing.tier,
+                authority=standing.authority,
+                reliability=standing.reliability,
+                credibility=standing.score,
+                credibility_reason=standing.reason,
+            )
+        )
+    return out
 
 
 @router.get("/dashboard", response_model=DashboardOut)
@@ -345,4 +364,92 @@ def read_dashboard(db: DbDep, business: CurrentOwnedBusiness) -> DashboardOut:
         last_collection_at=db.scalar(select(func.max(Source.last_fetched_at))),
         live_indicator_count=sum(1 for indicator in indicators if indicator.is_live),
         pending_indicator_count=sum(1 for indicator in indicators if not indicator.is_live),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Historical search
+# ---------------------------------------------------------------------------
+
+
+def _hit_out(hit: search.SearchHit) -> SearchHitOut:
+    match = hit.match
+    return SearchHitOut(
+        insight=InsightOut.model_validate(hit.insight),
+        relevance=match.relevance if match else None,
+        reasons=match.reasons if match else [],
+        read_at=match.read_at if match else None,
+        dismissed_at=match.dismissed_at if match else None,
+        source_tier=hit.source_tier,
+        source_credibility=hit.source_credibility,
+        source_credibility_reason=hit.source_credibility_reason,
+    )
+
+
+@router.get("/search", response_model=SearchPageOut)
+def search_archive(
+    db: DbDep,
+    business: CurrentOwnedBusiness,
+    q: Annotated[str | None, Query(max_length=200)] = None,
+    scope: Annotated[search.Scope, Query()] = "mine",
+    event_type: Annotated[list[str] | None, Query()] = None,
+    category: Annotated[list[InsightCategory] | None, Query()] = None,
+    category_key: Annotated[list[str] | None, Query()] = None,
+    region: Annotated[list[str] | None, Query()] = None,
+    input_key: Annotated[list[str] | None, Query()] = None,
+    source_tier: Annotated[list[str] | None, Query()] = None,
+    published_from: Annotated[date | None, Query()] = None,
+    published_to: Annotated[date | None, Query()] = None,
+    include_dismissed: Annotated[bool, Query()] = False,
+    sort: Annotated[search.Sort, Query()] = "relevance",
+    limit: Annotated[int, Query(ge=1, le=search.MAX_LIMIT)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> SearchPageOut:
+    """Search everything collected, on both classification axes.
+
+    `scope=mine` searches what reached this business and carries the match
+    reasons; `scope=market` searches the whole market-wide archive. Neither
+    accepts a business id -- `mine` is resolved from the token like every
+    other personalised read, and `market` returns only rows with no owner,
+    so there is no scope in which one tenant can read another's private
+    insights.
+
+    An unknown `event_type` or `source_tier` is not rejected. A filter value
+    that matches nothing returns nothing, which is the same answer a reader
+    gets for a real key with no rows behind it, and 422-ing on a key that
+    was valid last week would break saved links after a taxonomy edit.
+    """
+    query = search.SearchQuery(
+        scope=scope,
+        text=q,
+        event_types=tuple(event_type or ()),
+        categories=tuple(category or ()),
+        category_keys=tuple(category_key or ()),
+        region_keys=tuple(region or ()),
+        input_keys=tuple(input_key or ()),
+        source_tiers=tuple(source_tier or ()),
+        published_from=published_from,
+        published_to=published_to,
+        include_dismissed=include_dismissed,
+        sort=sort,
+        limit=limit,
+        offset=offset,
+    )
+    result = search.search(db, business.id, query)
+    return SearchPageOut(
+        items=[_hit_out(hit) for hit in result.hits],
+        total=result.total,
+        limit=limit,
+        offset=offset,
+        scope=result.scope,
+        facets={
+            name: [
+                FacetValueOut(key=value.key, label=value.label, count=value.count)
+                for value in values
+            ]
+            for name, values in result.facets.items()
+        },
+        truncated_by_relevance=result.truncated_by_relevance,
+        pool_exhausted=result.pool_exhausted,
+        market_total=result.market_total,
     )

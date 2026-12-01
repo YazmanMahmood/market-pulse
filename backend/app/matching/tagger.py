@@ -40,6 +40,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models.event import Event, EventCategory, EventInput
 from app.db.models.source import Article
+from app.matching import business_events
 from app.matching.geography import GeographyVerdict, classify
 from app.matching.keywords import TermKind, get_keyword_index
 
@@ -220,6 +221,15 @@ def build_event(session: Session, article: Article) -> Event | None:
     if not result.is_relevant:
         return None
 
+    top = result.categories[0]
+    event_type = next(iter(top.event_type_keys), None)
+    verdict = business_events.classify(
+        article.title,
+        article.excerpt,
+        category_key=top.category_key,
+        event_type_key=event_type,
+    )
+
     event = Event(
         article_id=article.id,
         title=article.title,
@@ -232,7 +242,13 @@ def build_event(session: Session, article: Article) -> Event | None:
         # The strongest category's first event-type phrase decides the kind of
         # event. Null when the article matched an industry but none of its
         # event vocabulary, which is common for background pieces.
-        event_type=next(iter(result.categories[0].event_type_keys), None),
+        event_type=event_type,
+        # ...and that is exactly the case the taxonomy scanner covers, so the
+        # cross-industry axis is filled even where the industry one is not.
+        event_taxonomy_key=verdict.key if verdict else None,
+        event_taxonomy_evidence=(
+            {"via": verdict.via, "phrases": list(verdict.matched_phrases)} if verdict else {}
+        ),
     )
     session.add(event)
     session.flush()

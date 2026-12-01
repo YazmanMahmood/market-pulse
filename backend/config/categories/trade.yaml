@@ -114,31 +114,37 @@ entities:
 
 event_types:
   - key: import_policy_trade
+    taxonomy: trade_policy_change
     label: Import policy or LC decision
     insight_category: regulatory_update
     phrases_en: [import ban, LC opening, prior approval, import restriction lifted, banned list, cash margin]
     phrases_ur: [درآمد پر پابندی, ایل سی, منظوری, پابندی ختم]
   - key: duty_notification
+    taxonomy: tax_or_duty_change
     label: Duty or SRO notification
     insight_category: cost_change
     phrases_en: [SRO issued, duty increased, duty reduced, valuation ruling, tariff slab]
     phrases_ur: [ایس آر او, ڈیوٹی میں اضافہ, ڈیوٹی میں کمی]
   - key: currency_move
+    taxonomy: currency_move
     label: Currency or reserves move
     insight_category: market_trend
     phrases_en: [rupee fell, rupee gained, reserves, IMF tranche, current account, interbank rate]
     phrases_ur: [روپیہ, ذخائر, آئی ایم ایف, کرنٹ اکاؤنٹ]
   - key: port_disruption
+    taxonomy: port_or_customs_event
     label: Port or clearance disruption
     insight_category: risk
     phrases_en: [congestion, containers stuck, demurrage, clearance delay, strike at port, WeBOC down]
     phrases_ur: [بندرگاہ, کنٹینر پھنسے, تاخیر, ہڑتال]
   - key: export_incentive
+    taxonomy: subsidy_or_incentive
     label: Export incentive or market access
     insight_category: opportunity
     phrases_en: [GSP Plus, export package, new market access, trade agreement, rebate announced, FTA]
     phrases_ur: [برآمدی پیکج, معاہدہ, مراعات, رسائی]
   - key: trade_data
+    taxonomy: trade_statistics
     label: Trade balance data
     insight_category: market_trend
     phrases_en: [trade deficit, exports rose, imports fell, trade balance, PBS trade data]

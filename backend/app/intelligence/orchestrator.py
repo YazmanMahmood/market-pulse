@@ -208,14 +208,26 @@ def plan_and_retrieve(
     client: LLMClient,
     *,
     max_turns: int = MAX_TOOL_TURNS,
+    system_prompt: str | None = None,
+    task: str | None = None,
 ) -> PlanResult:
-    """Let the model drive retrieval through the registry, bounded."""
+    """Let the model drive retrieval through the registry, bounded.
+
+    `system_prompt` and `task` exist so the analyst's question-answering
+    path (`intelligence/ask.py`) can reuse this loop instead of copying it.
+    What makes the loop safe is in neither of them: the registry, the tenant
+    filter that is not a parameter, the Pydantic validation, the withheld
+    write tool and the retrieval ledger are the same code whichever caller
+    supplies the words. Both default to the monitoring agent's own, so that
+    caller is unchanged.
+    """
     profile = get_profile(context.session, context.business.id)
     messages: list[ChatMessage] = [
-        ChatMessage(role="system", content=PLAN_PROMPT),
+        ChatMessage(role="system", content=system_prompt or PLAN_PROMPT),
         ChatMessage(
             role="user",
-            content=(
+            content=task
+            or (
                 "<business_profile>\n"
                 f"{profile_brief(context.business, profile)}\n"
                 "</business_profile>\n\n"
@@ -683,9 +695,17 @@ def run_for_business(
     analysis, prompt_tokens, completion_tokens = analyse(context, client)
 
     alerts = 0
+    impacts = 0
     if analysis is not None and analysis.findings:
         _persist(context, analysis)
         alerts = raise_alerts(context)
+        # Estimate what the new events are worth, in the same pass that found
+        # them. Separate call, separate schema, separate table -- see
+        # app/impact -- but running it here is what makes the dashboard
+        # current without the owner having to ask for it. A failure is
+        # logged and swallowed: an impact estimate is an enrichment, and
+        # losing the findings because the estimate failed would be worse.
+        impacts = _estimate_impacts(context, client)
 
     # The note is the only thing a reader gets when a pass produces nothing,
     # so "we searched and found nothing" and "we never managed to search" must
@@ -712,7 +732,8 @@ def run_for_business(
     run.prompt_tokens = plan.prompt_tokens + prompt_tokens
     run.completion_tokens = plan.completion_tokens + completion_tokens
     run.watermarks = _watermarks(session)
-    run.note = (f"{note}; {alerts} alerts" if alerts else note)[:400]
+    extras = [f"{alerts} alerts" if alerts else "", f"{impacts} impacts" if impacts else ""]
+    run.note = "; ".join([note, *[part for part in extras if part]])[:400]
     session.flush()
 
     result = RunResult(
@@ -729,6 +750,40 @@ def run_for_business(
     )
     logger.info("intelligence run business=%s %s", business.id, result.summary())
     return result
+
+
+def _estimate_impacts(context: ToolContext, client: LLMClient) -> int:
+    """Estimate the financial effect of the findings this pass just saved.
+
+    Imported inside the function rather than at module scope: `app.impact`
+    reads the findings this module writes, so a top-level import would close
+    a cycle.
+
+    Exceptions are caught broadly and deliberately. The findings are already
+    committed by this point and they are the thing the owner is waiting for;
+    an estimation failure must degrade the dashboard, not undo the run.
+    """
+    if not context.saved:
+        return 0
+    try:
+        from app.impact.service import analyse_findings
+
+        # `context.saved` already holds the ORM rows the writer flushed, so
+        # there is nothing to re-query.
+        result = analyse_findings(
+            context.session,
+            context.business,
+            list(context.saved),
+            client=client,
+            run=context.run,
+        )
+        return result.stored
+    except Exception:
+        logger.exception(
+            "impact: estimation failed for business %s; findings are unaffected",
+            context.business.id,
+        )
+        return 0
 
 
 def run_all(

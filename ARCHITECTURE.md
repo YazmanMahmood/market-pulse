@@ -43,13 +43,15 @@ cookie, which carries a display preference and no identity.
 |---|---|
 | `src/app/dashboard` | Executive overview: what needs a decision, then the standing picture |
 | `src/app/intelligence` | The central feed — matched coverage and agent findings on two tabs |
+| `src/app/search` | The archive, filterable on both classification axes plus geography, time and publisher |
+| `src/app/ask` | The analyst: a question, and an answer split into what the sources said and what it inferred |
 | `src/app/social` | Social findings, and every platform's status with its reason |
 | `src/app/competitors` | Tracked rivals, their coverage, and model-suggested names awaiting a decision |
 | `src/app/projects` | Announcements and tenders, in a list or on a map |
 | `src/app/prices` | Rate table, comparisons and the full stored history per product |
 | `src/app/trends` | Measured indicators, coverage volume, and the watchlist behind both |
 | `src/app/reports` | Seven briefings, generated in the browser and printable to PDF |
-| `src/app/alerts` | Thresholded view over rows the other sections already hold |
+| `src/app/alerts` | Two tabs: server-side rules with their inbox and the watchlist, and the original browser-local thresholded view |
 | `src/app/profile` | The business profile, framed as the matching input, and editable |
 | `src/app/settings` | Monitoring runs, collection sources, social watches, appearance, account |
 | `src/app/onboarding` | The assistant, with the four-step wizard one click away |
@@ -140,13 +142,16 @@ Python 3.12, FastAPI, SQLAlchemy 2.x, Pydantic v2.
 
 ```
 app/
-  api/v1/        auth, businesses, catalog, intelligence
+  api/v1/        auth, ai (incl. ask), businesses, catalog, intelligence
+                 (incl. search), impact, prices, projects, social, watch
   catalog/       YAML loaders + schemas (categories, regions, sources)
   core/          settings, security, crypto, logging, rate limiting, deps
   db/models/     44 tables
   ingest/        http, robots, rss, pipeline, collectors/
-  matching/      keywords, geography, tagger, dedupe, relevance
-  intelligence/  the Groq layer: profile, onboarding, config, tools, orchestrator
+  matching/      keywords, geography, tagger, business_events, credibility,
+                 textsearch, dedupe, relevance
+  intelligence/  the Groq layer: profile, onboarding, config, tools,
+                 orchestrator, ask, search, watchlist, alerting
   social/        compliant social collection: base, connectors, watches, collect, analyse
   pipeline/      insights, opportunities, analyst, projects, competitors
   providers/     swappable backends: llm/, competitors/, storage/
@@ -247,16 +252,194 @@ input. The buyer is who is spending, not what is being bought — scoring the
 organisation matched office stationery to fuel because the buyer was the
 Atomic *Energy* Commission.
 
+**`matching/business_events.py`** files a story a second time, on an axis
+that crosses industries. See below.
+
 **`matching/relevance.py`** scores insight against business profile. Industry
-is a hard gate; inputs, regions and impact are weights. Every match stores its
-reasons, and the API returns them.
+is a hard gate; inputs, regions and impact are weights, and a watched topic
+is a fourth weight. Every match stores its reasons, and the API returns them.
+
+The gate has exactly one exception, added with the watchlist: a watch topic
+that **names a specific organisation** and appears in the **headline** carries
+a story past it. Naming a company is an instruction, not a heuristic — the
+gate exists because the catalog's vocabulary is generic enough to be
+accidental ("crush" is an aggregate and a cricket result), and "Attock
+Refinery" is neither. Requiring the headline is what keeps the exception
+narrow: a company named in passing in a summary is how a feed fills with
+stories that merely mention someone. A keyword or topic watch never crosses
+the gate; it only adds weight inside the industry.
+
+---
+
+## Two classification axes
+
+`config/categories/*.yaml` says **whose** news a story is. `config/event_taxonomy.yaml`
+says **what kind of thing happened**, and the two are orthogonal.
+
+The second axis exists because the first cannot be searched across. The
+twelve category files between them declare 72 event types, and they are
+largely synonyms: `input_price_change` in construction,
+`commodity_price_change` in agriculture, `fuel_price_change` in fuel and
+`price_revision` in retail are four keys for one concept, none of which can
+be filtered on over the whole archive. Before the second axis, "show me every
+supply disruption" and "alert me on any price notification" could not be
+expressed at all.
+
+The taxonomy has 37 types in seven groups. It is shorter than Contify's
+published 76 on purpose: a type belongs here only if it is detectable from
+what this platform actually stores — a headline plus roughly 300 characters
+of publisher summary, or a notice board's row text. Patent filings, insider
+trading and executive compensation depend on filings we do not collect, and
+listing them would produce a filter that is always empty, which reads as
+"this never happens in Pakistan" rather than as "we cannot see it". The
+schema enforces the rule: a type with no detection phrase fails at load.
+
+### How a story is placed
+
+Two routes, tried in that order, and the row records which answered.
+
+1. **The industry mapping.** Every category event type now declares a
+   `taxonomy:` key, written by hand against that industry's own vocabulary.
+   Where it fires it is the better answer. `catalog/events.py` refuses to
+   start if a declaration is missing or points at a key that does not exist,
+   because that failure is otherwise invisible: the story would classify
+   under its industry and silently vanish from every cross-industry filter.
+2. **The taxonomy's own phrases.** An article that matched an industry but
+   none of its event vocabulary — common for background pieces — gets a
+   second scan from a separate compiled alternation. This is what reaches the
+   twelve types no industry file names: a contract award, an acquisition, a
+   results announcement, a recall.
+
+`events.event_taxonomy_evidence` stores the route and the matching phrases,
+so "why is this filed as a supply shortage?" is answerable from the row.
+The key is **copied onto `insights`** rather than joined through `event_id`,
+because that column is nullable and is cleared when an event is deleted, and
+a consolidated insight absorbs several events while keeping one `event_id`.
+
+A story neither route can place is left **null**, not filed under a
+catch-all. A catch-all would be the largest bucket inside a week and would
+read as a classification. Measured on a live run: 54 of 135 events placed,
+29 by the mapping and 25 by the scanner.
+
+### Where the credibility number comes from
+
+`matching/credibility.py` keeps two things apart that a single score would
+conflate.
+
+**Authority** is declared in `config/sources.yaml` as a `tier` — `official`,
+`wire`, `national`, `trade`, `aggregator` — and does not change. A
+fortnightly OGRA notification is the primary record of that price; a
+newspaper's write-up is a report of the record; an aggregator's re-post is
+neither. The field is required per source with no default, because the only
+thing a default would buy is not having to decide.
+
+**Reliability** is measured from the `sources` row the collector maintains:
+is this feed delivering. They are reported as two numbers because the
+question a reader actually has — "is coverage thin because nothing happened,
+or because we lost the feed?" — can only be answered by seeing the second one
+alone. They combine only for ranking, and reliability can cost at most 0.35,
+so a week of 500s from a regulator never makes a re-posting site the better
+source for its notices.
+
+Nothing here reads an article. It answers "whose word is this?", which is a
+question the stored data can answer, and not "is this true", which it cannot.
+
+---
+
+## Search, and the two scopes
+
+`intelligence/search.py` answers the question the feed cannot: *what has
+happened, and who said so*, over everything collected rather than over what
+is new and matched.
+
+`matching/textsearch.py` was lifted out of the agent's tool registry so both
+callers share it. That is the point rather than tidiness: a query typed into
+the search box and the identical query the agent issues on the user's behalf
+must return the same rows, and two copies of a ranking rule drift.
+
+One query, then Python. The candidate pool is fetched with the filters SQL
+can do portably — scope, text, dates — and regions, commodities, source tier
+and all six facet counts are computed over that pool in memory. The
+alternative was eight round trips that could disagree with each other. The
+cost is `POOL_LIMIT`, and a query that exceeds it says so.
+
+Facets are **leave-one-out**: the count beside a value is what you get if you
+add it to the filters already applied. Counting with the filter still applied
+gives every unselected value zero; counting with no filters promises rows the
+other filters exclude. Neither is the number the reader is reading.
+
+Three awkward outcomes are reported rather than smoothed:
+`truncated_by_relevance` when the score cliff cut a text search short,
+`pool_exhausted` when more matched than one search reads, and `market_total`
+when a personalised search found nothing but the market archive did not.
+That last one is the most useful: *nothing happened* and *nothing reached
+you* look identical, and only the second is something the reader can fix.
+
+---
+
+## Alerting
+
+`alerts` is written by three independent producers — the monitoring agent,
+the social reader, and now a rule engine — and read as one inbox, because an
+owner wants one place to look. `alert_deliveries` is a separate table rather
+than columns on `alerts` for exactly that reason: only the third producer has
+a rule behind it, and nullable columns on the shared table would invite the
+other two to fill them with something plausible.
+
+`alert_rules` holds every filter as a list, and **an empty list does not
+filter**. That is the only reading under which a rule created with nothing
+filled in does something useful, and it is why `max_per_day` sits on the same
+form: a rule with no filters is "everything at or above this impact", which
+is a reasonable thing to want and an unreasonable thing to leave uncapped.
+
+A pass is **idempotent without a watermark**. It evaluates matches from the
+last seven days that have no alert row for this (business, insight) pair. A
+watermark that advances past a crash loses the gap silently and one that does
+not advance replays it; keying on the alert's own existence makes a re-run
+cost a query and produce nothing. One insight yields at most one alert, and
+the daily cap is counted from `alerts` rather than from a counter, so
+clearing a counter cannot defeat it.
+
+---
+
+## The analyst, asked a question
+
+`intelligence/ask.py` reuses `orchestrator.plan_and_retrieve` unchanged, with
+a different prompt. That is the design: the tool registry, the tenant filter
+that is not a parameter, the Pydantic validation, the withheld write tool and
+the retrieval ledger are the same code on both paths, so an answer cannot
+reach a row the monitoring agent could not reach.
+
+What is new is the shape of the answer, and it is deliberately not prose.
+
+**Facts and estimates are separate fields.** A fact is attributed to a
+retrieved row and carries that row's URL; an estimate is the model's own
+inference and carries its reasoning and assumptions. They travel as two
+arrays and render as two visually distinct blocks. Interleaving them would
+read better and would remove the only thing that lets a reader judge either —
+the same reason `intelligence_findings` splits collected columns from written
+ones.
+
+**A citation the run did not retrieve is dropped**, and the count is
+returned so a stripped answer is visible as one. If every citation fails
+verification the answer is withheld rather than served with a caveat.
+
+**An empty ledger never reaches the model.** When retrieval finds nothing,
+the endpoint answers from code. A model asked to answer with no evidence will
+answer from its training, and the result is indistinguishable from
+intelligence.
+
+**History replays prose, not citations.** A claim has to be supported by what
+*this* question retrieved; replaying earlier citations would let an answer
+inherit a source the current run never saw, which is precisely what the
+ledger exists to prevent.
 
 ---
 
 ## Database
 
-PostgreSQL 16 with `vector`, `citext` and `pg_trgm`. 44 tables; migrations
-`0001` to `0007` under Alembic.
+PostgreSQL 16 with `vector`, `citext` and `pg_trgm`. 52 tables; migrations
+`0001` to `0014` under Alembic.
 
 `Insight` is one table behind opportunities, risks, cost changes and
 regulatory updates. They differ by `category` and by which optional columns
@@ -504,7 +687,9 @@ Celery and Redis are the intended destination. `register_jobs` is the seam.
 | `GET /intelligence/insights/{id}` | One item; marks it read |
 | `POST /intelligence/insights/{id}/dismiss` | Hide it |
 | `GET /intelligence/market/indicators` | Series for this industry |
-| `GET /intelligence/sources` | Collection health |
+| `GET /intelligence/sources` | Collection health, with each publisher's tier and standing |
+| `GET /intelligence/search` | The archive, on both axes plus geography, time and tier, in two scopes |
+| `GET /catalog/event-taxonomy` | The business-event axis, for the filter bar and the rule editor |
 | `POST /ai/onboarding/start`, `/message`, `/complete` | The conversational setup |
 | `GET\|PATCH /ai/profile` | The conversational profile (revenue to its owner only) |
 | `GET /ai/config`, `/config/history`, `POST /ai/config/regenerate` | What is monitored |
@@ -516,6 +701,11 @@ Celery and Redis are the intended destination. `register_jobs` is the seam.
 | `GET\|POST\|DELETE /social/watches` | What this business watches publicly |
 | `GET /social/feed`, `/trends`, `/runs` | Social findings, counts, and what collection did |
 | `POST /social/collect` | Collect and analyse now (rate limited) |
+| `POST /ai/ask` | Ask the analyst (rate limited); facts and estimates returned apart |
+| `GET\|DELETE /ai/conversations`, `/conversations/{id}` | Earlier questions and their stored citations |
+| `GET\|POST\|PATCH\|DELETE /watchlist` | What this business asked to be watched, by name |
+| `GET\|POST\|PUT\|DELETE /alert-rules` | Standing rules over the event axis |
+| `GET /alerts`, `POST /alerts/{id}/read`, `/read-all`, `/evaluate` | The inbox, and running the rules now |
 
 ### Tenant isolation
 

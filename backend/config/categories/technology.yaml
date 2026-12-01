@@ -117,31 +117,37 @@ entities:
 
 event_types:
   - key: it_policy
+    taxonomy: subsidy_or_incentive
     label: IT or tax policy change
     insight_category: regulatory_update
     phrases_en: [IT policy, tax exemption, final tax regime, PSEB, STZA, incentive for IT]
     phrases_ur: [آئی ٹی پالیسی, ٹیکس چھوٹ, مراعات]
   - key: connectivity_event
+    taxonomy: utility_interruption
     label: Connectivity disruption
     insight_category: risk
     phrases_en: [internet outage, submarine cable fault, internet suspended, slow internet, VPN restriction]
     phrases_ur: [انٹرنیٹ بندش, سست انٹرنیٹ, فالٹ]
   - key: export_trend
+    taxonomy: trade_statistics
     label: IT export trend
     insight_category: market_trend
     phrases_en: [IT exports, export figures, remittances rose, dollar inflows, PSEB data]
     phrases_ur: [آئی ٹی برآمدات, ترسیلات زر]
   - key: investment_tech
+    taxonomy: investment_or_funding
     label: Funding or new facility
     insight_category: opportunity
     phrases_en: [raised funding, investment, new office, technology park, incubator, data centre]
     phrases_ur: [سرمایہ کاری, فنڈنگ, نیا دفتر, ٹیکنالوجی پارک]
   - key: payment_rules
+    taxonomy: standards_change
     label: Payment and banking rules
     insight_category: regulatory_update
     phrases_en: [SBP circular, exporters retention, Payoneer, freelancer account, dollar card limit]
     phrases_ur: [اسٹیٹ بینک, اکاؤنٹ, ادائیگی]
   - key: telecom_regulation
+    taxonomy: regulatory_approval
     label: Telecom or spectrum decision
     insight_category: regulatory_update
     phrases_en: [spectrum auction, PTA notice, licence renewal, 5G, SIM blocking]

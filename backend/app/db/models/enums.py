@@ -221,6 +221,77 @@ class IntelligenceRunStatus(StrEnum):
     FAILED = "failed"
 
 
+class ImpactHorizon(StrEnum):
+    """How long an event's effect is expected to last.
+
+    Bands rather than a number of days: an estimate that says "roughly a
+    quarter" is honest, and one that says "87 days" is false precision
+    dressed up as rigour. The bands are also what the dashboard groups by.
+    """
+
+    IMMEDIATE = "immediate"  # days
+    SHORT_TERM = "short_term"  # weeks, up to a month
+    MEDIUM_TERM = "medium_term"  # one to six months
+    LONG_TERM = "long_term"  # beyond six months
+
+
+#: Representative day counts per horizon, used only to place an estimate on a
+#: time axis. They are the midpoint of the band, not a prediction of a date.
+HORIZON_DAYS: dict[str, int] = {
+    ImpactHorizon.IMMEDIATE: 7,
+    ImpactHorizon.SHORT_TERM: 30,
+    ImpactHorizon.MEDIUM_TERM: 90,
+    ImpactHorizon.LONG_TERM: 270,
+}
+
+
+class EstimateBasis(StrEnum):
+    """What a money figure was actually computed from.
+
+    This is the field that keeps the product honest. A PKR number is only
+    ever shown when it was derived from a turnover figure the owner supplied;
+    with no such figure the backend stores `NO_REVENUE_BASELINE` and the UI
+    says "Insufficient data" instead of inventing one. `MODEL_ONLY` is for a
+    percentage that stands on its own with no monetary conversion.
+    """
+
+    OWNER_REVENUE = "owner_revenue"
+    NO_REVENUE_BASELINE = "no_revenue_baseline"
+    MODEL_ONLY = "model_only"
+
+
+class SupplyChainStatus(StrEnum):
+    """The supply-chain health indicator's four states."""
+
+    HEALTHY = "healthy"
+    WATCH = "watch"
+    STRAINED = "strained"
+    DISRUPTED = "disrupted"
+    UNKNOWN = "unknown"
+
+
+class ForecastCheckStatus(StrEnum):
+    """Where one prediction stands in the business of being proved wrong.
+
+    A forecast nobody ever scores is an opinion. These are the three honest
+    outcomes of trying to score one:
+
+    * `PENDING` -- the horizon has not elapsed, or no observation has landed
+      since. Nothing is known yet, and the dashboard counts it separately
+      rather than letting it dilute a hit rate.
+    * `RESOLVED` -- an observation arrived after the due date and the error
+      has been computed against it.
+    * `UNVERIFIABLE` -- the horizon elapsed and the grace period with it, and
+      no observation of the thing predicted was ever collected. Recorded
+      rather than deleted, because "we could not check this" is a fact about
+      the forecast's quality and hiding it would flatter the hit rate.
+    """
+
+    PENDING = "pending"
+    RESOLVED = "resolved"
+    UNVERIFIABLE = "unverifiable"
+
+
 class FindingStance(StrEnum):
     """Which way a finding cuts for the business it was written for.
 
@@ -276,3 +347,44 @@ class SocialSentiment(StrEnum):
     MIXED = "mixed"
     NEUTRAL = "neutral"
     UNCLEAR = "unclear"
+
+
+class WatchKind(StrEnum):
+    """What a watch topic points at.
+
+    The split is not cosmetic: it decides how far a match is allowed to
+    reach. The four *named-party* kinds -- an organisation this business
+    deals with or competes against -- can carry a story past the industry
+    gate when the name appears in a headline, because naming a specific
+    company is an instruction and not a guess. `KEYWORD` and `TOPIC` are
+    subject matter and only add weight inside the industry, where the gate
+    still applies. See `matching/relevance` for the rule and its reasoning.
+    """
+
+    COMPETITOR = "competitor"
+    SUPPLIER = "supplier"
+    CUSTOMER = "customer"
+    ENTITY = "entity"
+    KEYWORD = "keyword"
+    TOPIC = "topic"
+
+
+#: The kinds that name a specific organisation, and so may reach past the
+#: industry gate. Derived from `WatchKind` rather than re-listed at each
+#: call site, so adding a kind forces a decision here rather than silently
+#: defaulting to the narrow behaviour.
+NAMED_PARTY_WATCH_KINDS: frozenset[WatchKind] = frozenset(
+    {WatchKind.COMPETITOR, WatchKind.SUPPLIER, WatchKind.CUSTOMER, WatchKind.ENTITY}
+)
+
+
+class WatchOrigin(StrEnum):
+    """Who decided to watch this.
+
+    Same contract as `SocialWatchOrigin`, with the names the rest of this
+    module uses: `GENERATED` came from the intelligence configuration and is
+    replaced when that is rebuilt, `OWNER` was typed by a person and is not.
+    """
+
+    OWNER = "owner"
+    GENERATED = "generated"

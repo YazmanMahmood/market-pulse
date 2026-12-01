@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-11-25
+Last updated: 2026-11-30
 
 What is built, what is not, and where the product would mislead someone who
 assumed otherwise. Read **Known limitations** before demoing this.
@@ -55,8 +55,22 @@ running app:
 | Cross-sector retrieval | the agent searched `category_keys: ["fuel"]` for a **transport** business and the diesel story reached it -- the defect that made this impossible is fixed |
 | The finding | Dawn's petrol/diesel notification, judged **low impact** because diesel was unchanged, with its assumption stated and the publisher, date and URL copied from the retrieved row |
 
-Tests: **402 passing**, 18 skipped (those need PostgreSQL). `ruff` and
-`ruff format` clean, `mypy --strict` clean on 105 files, `tsc --noEmit`,
+The market-and-competitive-intelligence layer was run against live feeds
+on 2026-11-30. Real figures from that run, not targets:
+
+| Stage | Result |
+|---|---|
+| Feeds polled | **19 sources**, 0 failed, **542 articles** stored |
+| New official source | **PBS** returns a working RSS feed -- 10 items on the first poll, 304 on the second |
+| New trade source | Pakistan & Gulf Economist, 12 items, `Crawl-delay: 30` honoured |
+| Tagging | 542 articles -> **135 events**, 142 insights |
+| Business-event axis | **54 of 135 events placed (40%)**: 29 by the hand-written industry mapping, 25 by the taxonomy's own phrase scanner |
+| Cross-industry proof | `energy_cost_change` matched under **fuel, manufacturing, trade and transport** from one filter; `tax_or_duty_change` under automotive, construction and fuel |
+| Types no industry file names | litigation, fraud, new offering and investment all appeared, reached only by the phrase scanner |
+| Source tiers | 3 official, 1 wire, 12 national, 2 trade, 1 aggregator |
+
+Tests: **777 passing**, 18 skipped (those need PostgreSQL); 114 of them new in this increment. `ruff` and
+`ruff format` clean, `mypy --strict` clean on 143 files, `tsc --noEmit`,
 `eslint` and `next build` clean.
 
 ---
@@ -171,8 +185,104 @@ Tests: **402 passing**, 18 skipped (those need PostgreSQL). `ruff` and
   vocabulary with the news tagger's geography gate, so a hashtag stream of
   other people's hobbies does not cost a model call each.
 
+### The business-event taxonomy
+- **A second classification axis.** `config/event_taxonomy.yaml` declares 37
+  cross-industry event types in seven groups, benchmarked against Contify's
+  published 76 and cut to what a headline plus a short publisher summary can
+  actually support. A type with no detection phrase is rejected at load,
+  because an always-empty filter reads to a user as "this never happens"
+  rather than as "we cannot see it".
+- **The two axes cannot drift apart.** Every one of the 72 industry event
+  types across the twelve category files now declares which business event
+  it is an instance of, and `catalog/events.py` refuses to start if one does
+  not or points at a key that is not there.
+- **Two routes, and the row says which.** The hand-written industry mapping
+  decides where it applies; a scanner built from the taxonomy's own phrases
+  covers the rest, including the twelve types no industry file names.
+  `events.event_taxonomy_evidence` stores the route and the phrases that
+  matched, so a classification is checkable from the row.
+- **Null rather than a catch-all.** A story the classifier cannot place is
+  left unclassified. A catch-all bucket would be the largest one inside a
+  week and would read as a classification.
+
+### Source credibility
+- **A declared tier per source**, required with no default:
+  `official`, `wire`, `national`, `trade`, `aggregator`.
+- **Reported as two numbers, never one.** Authority is the tier and does not
+  move; reliability is measured from the collector's own record. A
+  regulator that has been returning 500s for a week is still authoritative
+  and is currently not answering, and those are different facts.
+- **A bounded penalty.** An outage costs at most 0.35, so a week of failures
+  at FBR never makes a re-posting aggregator the better source for a tax
+  notice. A test pins exactly that case.
+
+### Historical search
+- `GET /intelligence/search` over both classification axes plus geography,
+  commodity, date range and publisher tier, in two scopes: what reached this
+  business, and the whole market archive.
+- **Ranking is the agent's ranking.** `matching/textsearch` is now shared
+  with the monitoring agent's `search_*` tools, so a query typed into the box
+  returns what the identical query the agent runs returns.
+- **The awkward answers are reported, not hidden.** A short page says the
+  relevance cliff fired; an over-large result says the pool was capped; and
+  an empty personal result carries the market-wide count, because "nothing
+  happened" and "nothing reached you" look identical and are not.
+- **Facets are leave-one-out**, so the count beside a value is what you get
+  if you add it to the filters already applied.
+
+### Watchlist
+- Owner-defined competitors, suppliers, customers, organisations, keywords
+  and topics, stored with both the typed label and the folded term.
+- **One narrow exception to the industry gate.** A watched topic that names a
+  specific organisation *and* appears in the headline carries a story across
+  the gate; a keyword never does, and a company named only in a summary never
+  does. The match reason says so in those words.
+- **A match counter on every row**, including the zeroes, because a mistyped
+  supplier name and a supplier who has not been in the news are otherwise
+  indistinguishable.
+- Seeded from the generated configuration as `origin=generated`; anything the
+  owner types is `owner` and survives the next rebuild.
+
+### Alert rules and the inbox
+- Named rules over the event axis, category, region, commodity, impact floor
+  and "only when it names something I watch" -- the last of which is the
+  combination that makes alerting bearable and which no other filter can
+  express.
+- **An empty filter does not filter**, which is the only reading under which
+  a new rule does something useful, and is why `max_per_day` is on the same
+  form rather than buried.
+- **Idempotent without a watermark.** A pass alerts on matches from the last
+  seven days that have no alert row yet, so a re-run costs a query and
+  produces nothing. One insight produces at most one alert however many
+  rules match it.
+- **The cap is counted from the alerts**, not from a counter, so clearing a
+  counter cannot defeat it.
+- A channel with no provider still produces the in-app row and records which
+  channel was asked for and why nothing was sent.
+
+### The AI business analyst
+- `POST /ai/ask`: a question is answered from what the platform retrieved
+  for it, through the monitoring agent's own tool registry, tenant filter and
+  retrieval ledger. An answer cannot reach a row the agent could not reach.
+- **Facts and estimates are separate fields all the way to the wire.** A
+  fact carries the `source_url` it came from; an estimate carries the
+  reasoning and the assumptions and no citation. The UI renders them in two
+  visually distinct blocks, and merging them would read better and destroy
+  the only thing that lets a reader judge the answer.
+- **An unretrieved citation is dropped**, and the count of what was dropped
+  is returned. If every citation fails, the answer is withheld rather than
+  served with a caveat.
+- **An empty ledger never reaches the model.** A model asked to answer with
+  no evidence answers from its training, and the result looks exactly like
+  intelligence.
+- Threads are stored with their citations, and replaying one shows the prose
+  and the sources it cited at the time -- not a reconstructed split, which
+  would mean guessing which sentence came from which source.
+
 ### Background jobs
-- APScheduler process with six jobs: collection 30m, indicators 6h,
+- APScheduler process with eight jobs: **alerting 20m** (owner-written
+  rules over recent matches, idempotent and cheap when nothing is new),
+  collection 30m, indicators 6h,
   opportunities 12h, **analysis 2h** (market analyst, project extraction and
   per-business project impact), **intelligence 1h** (the Groq monitoring
   agent, which then lets each business's own interval decide) and **social
@@ -194,7 +304,10 @@ Tests: **402 passing**, 18 skipped (those need PostgreSQL). `ruff` and
 - **PDF reading.** Official sources link to PDFs (FBR SROs, PBS press
   releases) and only the link text is read. PBS CPI cannot be collected
   without this.
-- **Competitor intelligence.** Schema exists; no discovery, no matching, no UI.
+- **Competitor intelligence.** Schema exists; no discovery, no matching, no
+  UI. The watchlist now lets an owner name competitors and have stories that
+  mention them reach their feed, which is not the same thing as a competitor
+  profile.
 - **What-if analysis.** Schema for financial uploads exists; no parsing, no
   scenario engine, no UI.
 - **Daily recommendations.** `recommendations` table exists and is unwritten.
@@ -324,6 +437,39 @@ intelligence configuration until one is added from the profile page.
 tuned for precision because one irrelevant item at the top of a feed costs
 more trust than a missed marginal story. Weak-but-real items are lost: a
 single industry word in a summary (score 0.39) falls below the 0.45 floor.
+
+**The event axis places 40% of events, and that is the honest number.**
+Measured on 2026-11-30: 54 of 135. The remainder are stories that matched an
+industry but carry no event vocabulary at all -- background pieces, opinion
+columns, profiles. They are searchable by text, industry, region and
+commodity; they are simply not on the event axis, and are rendered with no
+event badge rather than with a guess. The number will rise as phrases are
+added, and the way to raise it is to read what is being missed rather than
+to loosen the matcher.
+
+**PBS releases announce a figure without carrying it.** The feed added on
+2026-11-30 is an index of what was published and when -- "Weekly Sensitive
+Price Indicator for the week ended on 26-11-2026" -- not the series. Reading
+the number still needs the PDF step that does not exist. This is better than
+the previous position, which was no PBS collection at all, and it is not the
+CPI integration the roadmap wants.
+
+**The search pool is capped at 1,000 rows per query.** One search reads that
+many candidates and filters, ranks and facets them in memory; a query whose
+SQL-side filters match more is answered from the most recent of them and says
+so. At the archive's current size it does not fire. The fix when it does is a
+`tsvector` column and SQL-side faceting, not a larger number.
+
+**Alert delivery is still in-app only.** Rules may name email or WhatsApp,
+and no provider is configured for either, so the row is created and marked
+with the reason nothing was sent. Nothing in the product implies otherwise,
+which is the most that can be done without a provider.
+
+**The analyst has not been evaluated either.** The tests pin the contract --
+citations verified against the ledger, facts kept apart from estimates, an
+empty ledger never reaching the model, tenant isolation on threads -- not the
+quality of the answers. Same gap as the market analyst and the findings, and
+the same fix: a gold set that does not exist yet.
 
 **Most indicators are not live.** One of ten. The other nine render as
 "Integration pending" and draw nothing. SBP is blocked by a TLS-fingerprint

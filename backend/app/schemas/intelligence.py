@@ -16,8 +16,9 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.catalog.events import event_type_label
 from app.db.models.enums import DataOrigin, ImpactLevel, IndicatorKind, InsightCategory
 
 
@@ -85,6 +86,11 @@ class InsightOut(ApiModel):
     published_at: datetime | None = None
 
     category_key: str | None = None
+    # The cross-industry business event. Null when the classifier could not
+    # place the story, which is an honest outcome for a background piece and
+    # is rendered as no badge rather than as "other".
+    event_taxonomy_key: str | None = None
+    event_taxonomy_label: str | None = None
     region_keys: list[str] = Field(default_factory=list)
     input_keys: list[str] = Field(default_factory=list)
 
@@ -112,6 +118,20 @@ class InsightOut(ApiModel):
     producer: str
     created_at: datetime
 
+    @model_validator(mode="after")
+    def _label_the_event(self) -> InsightOut:
+        """Resolve the taxonomy label here rather than at every call site.
+
+        `event_type_label` never raises on an unknown key -- a stored row may
+        carry one from a taxonomy version since edited -- so this cannot turn
+        a config change into a 500 on the feed.
+        """
+        if self.event_taxonomy_key and not self.event_taxonomy_label:
+            object.__setattr__(
+                self, "event_taxonomy_label", event_type_label(self.event_taxonomy_key)
+            )
+        return self
+
 
 class FeedItemOut(ApiModel):
     """An insight plus why it reached this business."""
@@ -128,6 +148,51 @@ class FeedPageOut(ApiModel):
     total: int
     limit: int
     offset: int
+
+
+class FacetValueOut(ApiModel):
+    key: str
+    label: str
+    count: int
+
+
+class SearchHitOut(ApiModel):
+    """One result, with who published it and how far that goes.
+
+    `relevance` and `reasons` are present only in `mine` scope, because only
+    there is there a match row to read them from. A market-scope result has
+    not been matched to anybody and does not pretend otherwise.
+    """
+
+    insight: InsightOut
+    relevance: float | None = None
+    reasons: list[MatchReasonOut] = Field(default_factory=list)
+    read_at: datetime | None = None
+    dismissed_at: datetime | None = None
+
+    source_tier: str | None = None
+    source_credibility: float
+    source_credibility_reason: str
+
+
+class SearchPageOut(ApiModel):
+    items: list[SearchHitOut]
+    total: int
+    limit: int
+    offset: int
+    scope: str
+    facets: dict[str, list[FacetValueOut]] = Field(default_factory=dict)
+
+    # True when the relevance cliff cut the answer below what matched the
+    # words. A short page is then a fact about the archive, not a bug.
+    truncated_by_relevance: bool = False
+    # True when more rows matched than one search reads. The answer is drawn
+    # from the most recent of them, and the UI says to narrow the query.
+    pool_exhausted: bool = False
+    # Set only when a personalised search found nothing: how many rows the
+    # market-wide archive holds for the same query. "Nothing happened" and
+    # "nothing reached you" are different facts that look identical.
+    market_total: int | None = None
 
 
 class IndicatorPointOut(ApiModel):
@@ -166,6 +231,17 @@ class SourceStatusOut(ApiModel):
     last_status: int | None = None
     consecutive_failures: int
     article_count: int
+
+    # Standing, as two numbers rather than one. `authority` is the declared
+    # tier and never moves; `reliability` is whether the feed is currently
+    # delivering. Reported separately because an authoritative source that
+    # is down is a different thing from a working source nobody should
+    # quote, and a single average hides exactly that difference.
+    tier: str
+    authority: float
+    reliability: float
+    credibility: float
+    credibility_reason: str
 
 
 class CategoryCountOut(ApiModel):

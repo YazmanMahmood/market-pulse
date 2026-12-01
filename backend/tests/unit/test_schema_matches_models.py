@@ -163,6 +163,24 @@ def _apply_alter(statement: str, tables: dict[str, set[str]]) -> None:
             }
         return
 
+    # `op.add_column(..., nullable=False, server_default=...)` followed by
+    # `op.alter_column(..., server_default=None)` is the only way to make a
+    # column NOT NULL on a populated table while leaving the final schema
+    # free of a default the model does not declare. The pair has to be
+    # folded together here, or the added clause keeps a DEFAULT the model
+    # side never renders.
+    drop_default = re.match(r"(?i)^ALTER TABLE (\S+) ALTER COLUMN (\S+) DROP DEFAULT$", statement)
+    if drop_default:
+        name, column = drop_default.group(1), drop_default.group(2).strip()
+        if name in tables:
+            tables[name] = {
+                re.sub(r"(?i)\s+DEFAULT\s+.*?(?=(\s+NOT NULL|\s*$))", "", clause, count=1)
+                if clause.split()[0] == column
+                else clause
+                for clause in tables[name]
+            }
+        return
+
     if statement.upper().startswith("ALTER TABLE"):
         raise AssertionError(f"drift test cannot interpret: {statement[:160]}")
 

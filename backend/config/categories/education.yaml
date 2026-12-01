@@ -114,31 +114,37 @@ entities:
 
 event_types:
   - key: fee_regulation
+    taxonomy: administered_price_change
     label: Fee regulation
     insight_category: regulatory_update
     phrases_en: [fee increase, fee cap, fee regulation, tuition fee, refund ordered, fee hike banned]
     phrases_ur: [فیس, فیس میں اضافہ, فیس واپس, فیس پر پابندی]
   - key: closure_or_calendar
+    taxonomy: operating_calendar
     label: Closure or calendar change
     insight_category: risk
     phrases_en: [schools closed, holidays announced, summer vacation, smog closure, winter vacation, reopening]
     phrases_ur: [اسکول بند, چھٹیاں, تعطیلات, سموگ, دوبارہ کھلیں]
   - key: exam_or_board
+    taxonomy: operating_calendar
     label: Exam or board decision
     insight_category: industry_intel
     phrases_en: [exam schedule, date sheet, result announced, paper leak, registration deadline]
     phrases_ur: [امتحان, ڈیٹ شیٹ, نتیجہ, رجسٹریشن]
   - key: curriculum_change
+    taxonomy: standards_change
     label: Curriculum or textbook change
     insight_category: regulatory_update
     phrases_en: [curriculum, syllabus revised, new textbooks, book shortage, SNC]
     phrases_ur: [نصاب, سلیبس, نئی کتابیں, کتابوں کی قلت]
   - key: registration_enforcement
+    taxonomy: enforcement_action
     label: Registration or enforcement
     insight_category: regulatory_update
     phrases_en: [unregistered schools, sealed, notice issued, registration cancelled, inspection]
     phrases_ur: [غیر رجسٹرڈ, سیل, نوٹس, رجسٹریشن منسوخ]
   - key: cost_pressure
+    taxonomy: input_price_change
     label: Operating cost pressure
     insight_category: cost_change
     phrases_en: [electricity tariff, minimum wage, inflation, rent increase, salary increase]

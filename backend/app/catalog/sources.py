@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from app.catalog.loader import CONFIG_DIR, CatalogError, _read_yaml, category_keys
 from app.catalog.schemas import KEY_PATTERN
 from app.db.models.enums import SourceKind
+from app.matching.credibility import SourceTier
 
 SOURCES_FILE = CONFIG_DIR / "sources.yaml"
 
@@ -69,6 +70,11 @@ class SourceEntry(SourceModel):
 
     enabled: bool = True
     publisher_policy: PublisherPolicy = "rss_only"
+
+    # Whose word this is: see `app/matching/credibility.py` for what each
+    # tier means. Required per entry rather than inherited from `defaults`,
+    # so adding a feed cannot quietly borrow a national daily's standing.
+    tier: SourceTier
 
     listing: ListingSelectorsModel | None = None
 
@@ -156,6 +162,7 @@ class ResolvedSource(SourceModel):
     store_full_text: bool
     enabled: bool
     publisher_policy: PublisherPolicy
+    tier: SourceTier
     category_hints: tuple[str, ...]
     listing: ListingSelectorsModel | None = None
 
@@ -177,6 +184,7 @@ class ResolvedSource(SourceModel):
             store_full_text=store_full_text and entry.publisher_policy == "open",
             enabled=entry.enabled,
             publisher_policy=entry.publisher_policy,
+            tier=entry.tier,
             category_hints=tuple(entry.category_hints),
             listing=entry.listing,
         )

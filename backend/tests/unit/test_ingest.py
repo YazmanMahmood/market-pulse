@@ -134,6 +134,7 @@ class TestSourceRegistry:
                         domain="x.pk",
                         feed_url="https://x.pk/feed",
                         publisher_policy="rss_only",
+                        tier="national",
                         store_full_text=True,
                     )
                 ],
@@ -143,7 +144,11 @@ class TestSourceRegistry:
         """robots.txt and the rate limiter key on the domain field."""
         with pytest.raises(ValidationError, match="does not match domain"):
             SourceEntry(
-                key="src_a", name="Source A", domain="x.pk", feed_url="https://other.pk/feed"
+                key="src_a",
+                name="Source A",
+                domain="x.pk",
+                feed_url="https://other.pk/feed",
+                tier="national",
             )
 
     def test_http_feeds_are_rejected(self):
@@ -151,8 +156,20 @@ class TestSourceRegistry:
             SourceEntry(key="src_a", name="Source A", domain="x.pk", feed_url="http://x.pk/feed")
 
     def test_duplicate_keys_are_rejected(self):
-        entry = SourceEntry(key="src_a", name="Source A", domain="x.pk", feed_url="https://x.pk/a")
-        other = SourceEntry(key="src_a", name="Source B", domain="x.pk", feed_url="https://x.pk/b")
+        entry = SourceEntry(
+            key="src_a",
+            name="Source A",
+            domain="x.pk",
+            feed_url="https://x.pk/a",
+            tier="national",
+        )
+        other = SourceEntry(
+            key="src_a",
+            name="Source B",
+            domain="x.pk",
+            feed_url="https://x.pk/b",
+            tier="national",
+        )
         with pytest.raises(ValidationError, match="duplicate source keys"):
             SourceRegistry(version=1, defaults=SourceDefaults(), sources=[entry, other])
 
@@ -164,6 +181,7 @@ class TestSourceRegistry:
                 domain="x.pk",
                 feed_url="https://x.pk/feed",
                 publisher_policy="rss_only",
+                tier="national",
             ),
             SourceDefaults(store_full_text=True),
         )

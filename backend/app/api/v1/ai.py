@@ -25,11 +25,12 @@ checks unless the caller is the owner asking for a forced refresh.
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy import func, select
 
+from app.core.config import get_settings
 from app.core.deps import CurrentUser, DbDep, RateLimit
 from app.core.errors import ConflictError, NotFoundError, ServiceUnavailableError
 from app.db.models.ai import (
@@ -42,6 +43,9 @@ from app.db.models.ai import (
 )
 from app.db.models.business import Business
 from app.db.models.enums import AuditAction, OnboardingStatus
+from app.db.models.intelligence import ChatMessage as StoredChatMessage
+from app.db.models.intelligence import Conversation
+from app.intelligence import ask as ask_service
 from app.intelligence import onboarding as onboarding_service
 from app.intelligence.config import (
     FALLBACK_PRODUCER,
@@ -61,10 +65,18 @@ from app.intelligence.profile import (
     seal_revenue,
 )
 from app.intelligence.profile import PROFILE_FIELDS as _PROFILE_FIELDS
-from app.providers.llm import get_llm_client
+from app.providers.llm import LLMError, get_llm_client
 from app.schemas.ai import (
     AIStatusOut,
+    AnswerOut,
+    AskIn,
+    CitationOut,
+    CitedFactOut,
     ConfigOut,
+    ConversationDetailOut,
+    ConversationOut,
+    ConversationTurnOut,
+    EstimateOut,
     FindingFactsOut,
     FindingInterpretationOut,
     FindingOut,
@@ -585,3 +597,166 @@ def read_status(db: DbDep, business: OwnedBusiness) -> AIStatusOut:
         last_run_status=run.status if run is not None else None,
         last_run_note=run.note if run is not None else None,
     )
+
+
+# ---------------------------------------------------------------------------
+# Ask the analyst
+# ---------------------------------------------------------------------------
+
+
+def _citation_out(payload: dict[str, Any]) -> CitationOut:
+    return CitationOut(
+        url=str(payload.get("url", "")),
+        title=str(payload.get("title", "")),
+        source_name=str(payload.get("source_name", "")),
+        published_on=payload.get("published_on"),
+        kind=str(payload.get("kind", "")),
+    )
+
+
+@router.post("/ask", response_model=AnswerOut)
+def ask_analyst(
+    db: DbDep,
+    business: OwnedBusiness,
+    payload: AskIn,
+    _: Annotated[None, Depends(RateLimit("upload"))],
+) -> AnswerOut:
+    """Ask a question about this business, its market or its competitors.
+
+    The retrieval behind the answer is the monitoring agent's own: same tool
+    registry, same tenant filter, same ledger. So an answer cannot reach a
+    row the agent could not reach, and cannot cite a source the backend did
+    not fetch.
+
+    Rate limited on the shared `upload` bucket because each question costs
+    up to four planning turns plus one answer call against the owner's model
+    quota, which is the same shape of cost as a forced monitoring pass.
+    """
+    client = get_llm_client()
+    if not client.is_enabled:
+        raise ServiceUnavailableError(
+            "The analyst needs a language model. None is configured, so there is "
+            "nothing to answer with -- the feed, search and alerts all still work."
+        )
+
+    conversation = ask_service.get_or_create_conversation(
+        db, business, payload.conversation_id, payload.question
+    )
+    if conversation is None:
+        # The id exists but belongs to someone else. 404, not 403: a 403
+        # confirms it exists, which is itself a cross-tenant leak.
+        raise NotFoundError("No such conversation")
+
+    try:
+        result = ask_service.ask(db, business, client, payload.question, conversation=conversation)
+    except LLMError as exc:
+        raise ServiceUnavailableError(
+            f"The analyst could not be reached ({type(exc).__name__}). Your question "
+            "was not lost; try again in a moment."
+        ) from exc
+
+    reply = ask_service.record_turn(
+        db, conversation, payload.question, result, model=get_settings().llm_model
+    )
+    return AnswerOut(
+        conversation_id=conversation.id,
+        message_id=reply.id,
+        question=payload.question,
+        answer=result.answer,
+        facts=[CitedFactOut(**fact) for fact in result.facts],
+        estimates=[EstimateOut(**estimate) for estimate in result.estimates],
+        citations=[
+            CitationOut(
+                url=citation.url,
+                title=citation.title,
+                source_name=citation.source_name,
+                published_on=citation.published_on,
+                kind=citation.kind,
+            )
+            for citation in result.citations
+        ],
+        insufficient_evidence=result.insufficient_evidence,
+        follow_up=result.follow_up,
+        rows_retrieved=result.rows_retrieved,
+        tool_calls=result.tool_calls,
+        rejected_citations=result.rejected_citations,
+        prompt_tokens=result.prompt_tokens,
+        completion_tokens=result.completion_tokens,
+        retrieval_note=result.retrieval_note,
+    )
+
+
+@router.get("/conversations", response_model=list[ConversationOut])
+def list_conversations(db: DbDep, business: OwnedBusiness) -> list[ConversationOut]:
+    rows = db.execute(
+        select(Conversation, func.count(StoredChatMessage.id))
+        .outerjoin(StoredChatMessage, StoredChatMessage.conversation_id == Conversation.id)
+        .where(Conversation.business_id == business.id)
+        .group_by(Conversation.id)
+        .order_by(Conversation.updated_at.desc())
+        .limit(MAX_LIMIT)
+    ).all()
+    return [
+        ConversationOut(
+            id=conversation.id,
+            title=conversation.title,
+            created_at=conversation.created_at,
+            updated_at=conversation.updated_at,
+            message_count=count,
+        )
+        for conversation, count in rows
+    ]
+
+
+@router.get("/conversations/{conversation_id}", response_model=ConversationDetailOut)
+def read_conversation(
+    db: DbDep, business: OwnedBusiness, conversation_id: uuid.UUID
+) -> ConversationDetailOut:
+    conversation = db.scalar(
+        select(Conversation).where(
+            Conversation.id == conversation_id, Conversation.business_id == business.id
+        )
+    )
+    if conversation is None:
+        raise NotFoundError("No such conversation")
+
+    messages = db.scalars(
+        select(StoredChatMessage)
+        .where(StoredChatMessage.conversation_id == conversation.id)
+        .order_by(StoredChatMessage.created_at)
+    ).all()
+    return ConversationDetailOut(
+        id=conversation.id,
+        title=conversation.title,
+        created_at=conversation.created_at,
+        updated_at=conversation.updated_at,
+        message_count=len(messages),
+        messages=[
+            ConversationTurnOut(
+                id=message.id,
+                role=message.role,
+                content=message.content,
+                citations=[
+                    _citation_out(item)
+                    for item in (message.citations or ())
+                    if isinstance(item, dict)
+                ],
+                insufficient_evidence=message.insufficient_evidence,
+                created_at=message.created_at,
+            )
+            for message in messages
+        ],
+    )
+
+
+@router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_conversation(db: DbDep, business: OwnedBusiness, conversation_id: uuid.UUID) -> Response:
+    conversation = db.scalar(
+        select(Conversation).where(
+            Conversation.id == conversation_id, Conversation.business_id == business.id
+        )
+    )
+    if conversation is None:
+        raise NotFoundError("No such conversation")
+    db.delete(conversation)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

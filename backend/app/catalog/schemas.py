@@ -86,6 +86,15 @@ class EventType(CatalogModel):
     phrases_en: list[str] = Field(default_factory=list)
     phrases_ur: list[str] = Field(default_factory=list)
 
+    # Which cross-industry business event this industry-specific type is an
+    # instance of. `input_price_change` here, `commodity_price_change` in
+    # agriculture and `fuel_price_change` in fuel are three names for one
+    # thing, and without this field none of them can be filtered on across
+    # the archive. Optional in the shape so this file stays readable on its
+    # own; `catalog/events.py` requires it, because that is where the
+    # taxonomy it points at is loaded.
+    taxonomy: Key | None = None
+
     # Which tab in the product this kind of event belongs on. Declared here
     # rather than mapped in code so that adding a category does not mean
     # editing a lookup table in Python: a supply disruption is a risk and a

@@ -115,31 +115,37 @@ entities:
 
 event_types:
   - key: tax_change
+    taxonomy: tax_or_duty_change
     label: Tax or POS requirement
     insight_category: regulatory_update
     phrases_en: [sales tax, POS integration, tier-1 retailer, withholding, tax notice, FBR notification]
     phrases_ur: [سیلز ٹیکس, ٹیکس نوٹس, ایف بی آر]
   - key: price_control
+    taxonomy: enforcement_action
     label: Price control or crackdown
     insight_category: risk
     phrases_en: [price control, profiteering, magistrate, sealed, fine imposed, official rate list]
     phrases_ur: [پرائس کنٹرول, منافع خوری, جرمانہ, سیل, سرکاری ریٹ لسٹ]
   - key: wholesale_move
+    taxonomy: input_price_change
     label: Wholesale price move
     insight_category: cost_change
     phrases_en: [wholesale rate, prices increased, prices fell, market rate, mandi]
     phrases_ur: [قیمتوں میں اضافہ, قیمتوں میں کمی, منڈی]
   - key: new_outlet
+    taxonomy: new_offering
     label: New store or market
     insight_category: opportunity
     phrases_en: [new branch, new outlet, store opening, new market, shopping mall, expansion]
     phrases_ur: [نئی برانچ, نیا سٹور, مارکیٹ, شاپنگ مال]
   - key: import_policy
+    taxonomy: trade_policy_change
     label: Import policy change
     insight_category: regulatory_update
     phrases_en: [import ban, import restriction, LC opening, duty increased, luxury imports]
     phrases_ur: [درآمد پر پابندی, ایل سی, ڈیوٹی]
   - key: demand_shift
+    taxonomy: demand_shift
     label: Consumer demand shift
     insight_category: market_trend
     phrases_en: [consumer spending, footfall, sales declined, demand rose, inflation eased]

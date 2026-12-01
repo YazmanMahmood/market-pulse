@@ -164,14 +164,14 @@ class KeywordIndex:
         folded = normalise_text(text)
         for match in self._pattern.finditer(folded):
             phrase = match.group(0)
-            if not _is_standalone(folded, match.start(), match.end()):
+            if not is_standalone_match(folded, match.start(), match.end()):
                 continue
             for term in self._by_phrase.get(phrase, ()):
                 hits.add(phrase, term)
         return hits
 
 
-def _is_standalone(text: str, start: int, end: int) -> bool:
+def is_standalone_match(text: str, start: int, end: int) -> bool:
     """Reject a match that is part of a longer word.
 
     `re` word boundaries cannot be baked into the alternation because several

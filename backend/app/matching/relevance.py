@@ -12,11 +12,38 @@ Scoring
     region overlap        +0.20
     national story        +0.10  (no region named: it applies everywhere)
     impact level          +0.00 / +0.05 / +0.15 / +0.25
+    watched topic         +0.20 for the first, +0.05 each after (cap +0.30)
 
 The industry gate is a hard requirement rather than a weight. A business owner
 who sees one irrelevant item at the top of their feed stops trusting the whole
 product, and no amount of input overlap makes a school-fee regulation relevant
 to a fuel importer.
+
+The one exception, and what it costs
+------------------------------------
+A watch topic that **names a specific organisation** -- a competitor,
+supplier, customer or other entity the owner typed -- and appears in the
+**headline** carries a story past the industry gate. Both halves are
+required.
+
+Naming a company is an instruction, not a heuristic. The gate exists because
+the catalog's vocabulary is generic enough to be accidental: "crush" is an
+aggregate and a cricket result, "gas" is an input and a news topic. "Attock
+Refinery" is neither generic nor accidental, and a fuel importer who asked
+to be told about their own supplier is entitled to hear about it when the
+story happens to be filed under manufacturing.
+
+Requiring the headline is what keeps the exception narrow. A company named
+in passing halfway down a summary is how a feed fills with stories that
+merely mention someone, which is the failure the gate was written against. A
+subject-matter watch -- a keyword or a topic -- never crosses the gate at
+all and only adds weight inside the industry, because "diesel" in a hospital
+story is exactly the coincidence the gate is for.
+
+The cost is real and bounded: an owner who files a common word as an
+`entity` will see off-industry stories. The limits are that they typed it,
+that the match reason says so in those words, and that the watchlist shows
+them how often each term has fired.
 """
 
 from __future__ import annotations
@@ -30,6 +57,7 @@ from sqlalchemy.orm import Session
 from app.db.models.business import Business, BusinessInput, BusinessRegion
 from app.db.models.enums import ImpactLevel
 from app.db.models.intelligence import Insight, InsightMatch
+from app.intelligence.watchlist import TopicHit, Watchlist, record_hits
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +67,9 @@ EXTRA_INPUT_BONUS = 0.10
 MAX_INPUT_BONUS = 0.50
 REGION_BONUS = 0.20
 NATIONAL_BONUS = 0.10
+FIRST_TOPIC_BONUS = 0.20
+EXTRA_TOPIC_BONUS = 0.05
+MAX_TOPIC_BONUS = 0.30
 
 IMPACT_BONUS: dict[ImpactLevel, float] = {
     ImpactLevel.LOW: 0.0,
@@ -57,6 +88,10 @@ class MatchResult:
     matched: bool
     relevance: float = 0.0
     reasons: list[dict[str, str]] = field(default_factory=list)
+    #: The watched terms this insight named. Returned so the caller can
+    #: record that they fired -- a watch that never matches is the thing an
+    #: owner most needs to be able to see.
+    topic_hits: list[TopicHit] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -82,6 +117,7 @@ class BusinessProfile:
     category_key: str
     input_keys: frozenset[str]
     region_keys: frozenset[str]
+    watchlist: Watchlist = field(default_factory=Watchlist)
 
     @classmethod
     def load(cls, session: Session, business: Business) -> BusinessProfile:
@@ -97,20 +133,38 @@ class BusinessProfile:
             input_keys=frozenset(inputs),
             # The home city always counts as a region of operation.
             region_keys=frozenset(regions) | {business.city_key},
+            watchlist=Watchlist.load(session, business.id),
         )
 
 
 def score(profile: BusinessProfile, insight: Insight) -> MatchResult:
     """Score one insight against one business profile."""
-    if insight.category_key != profile.category_key:
+    hits = profile.watchlist.scan(insight.title, insight.summary)
+    in_industry = insight.category_key == profile.category_key
+    crossing = [hit for hit in hits if hit.reaches_past_the_industry_gate]
+
+    if not in_industry and not crossing:
         return MatchResult(matched=False)
 
-    reasons: list[dict[str, str]] = [
-        {
-            "kind": "industry",
-            "detail": f"matches your industry ({insight.category_key})",
-        }
-    ]
+    reasons: list[dict[str, str]] = []
+    if in_industry:
+        reasons.append(
+            {"kind": "industry", "detail": f"matches your industry ({insight.category_key})"}
+        )
+    else:
+        # Say plainly that this is outside the industry, and why it is here
+        # anyway. An unexplained off-industry item is the exact thing the
+        # gate exists to prevent.
+        named = ", ".join(sorted({hit.label for hit in crossing}))
+        reasons.append(
+            {
+                "kind": "watch",
+                "detail": (
+                    "outside your industry, shown because the headline names "
+                    f"{named}, which you watch"
+                ),
+            }
+        )
     total = BASE_SCORE
 
     shared_inputs = sorted(profile.input_keys & set(insight.input_keys or ()))
@@ -149,10 +203,18 @@ def score(profile: BusinessProfile, insight: Insight) -> MatchResult:
             {"kind": "impact", "detail": f"assessed impact: {insight.impact_level.value}"}
         )
 
+    if hits:
+        bonus = min(FIRST_TOPIC_BONUS + EXTRA_TOPIC_BONUS * (len(hits) - 1), MAX_TOPIC_BONUS)
+        total += bonus
+        # Listed by the owner's own wording rather than by kind: they typed
+        # the terms, so the terms are what they will recognise.
+        named = ", ".join(sorted({hit.label for hit in hits}))
+        reasons.append({"kind": "watch", "detail": f"names what you watch: {named}"})
+
     relevance = round(min(total, 1.0), 4)
     if relevance < MIN_RELEVANCE:
-        return MatchResult(matched=False, relevance=relevance)
-    return MatchResult(matched=True, relevance=relevance, reasons=reasons)
+        return MatchResult(matched=False, relevance=relevance, topic_hits=hits)
+    return MatchResult(matched=True, relevance=relevance, reasons=reasons, topic_hits=hits)
 
 
 def match_business(session: Session, business: Business, insights: list[Insight]) -> MatchStats:
@@ -175,6 +237,8 @@ def match_business(session: Session, business: Business, insights: list[Insight]
         if not result.matched:
             stats.rejected += 1
             continue
+
+        record_hits(session, result.topic_hits)
 
         if current is None:
             session.add(

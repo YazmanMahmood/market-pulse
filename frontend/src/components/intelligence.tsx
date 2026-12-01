@@ -90,6 +90,24 @@ export function ImpactBadge({ level }: { level: ImpactLevel }) {
 }
 
 /**
+ * What KIND of thing happened, independently of the industry.
+ *
+ * The second classification axis, and the one that crosses industries: the
+ * same label appears on a cement price rise and a diesel notification, so a
+ * reader scanning for cost moves can find both. Absent when the classifier
+ * could not place the story, which is honest for a background piece and is
+ * why there is no "other" badge to fall back on.
+ */
+export function EventBadge({ insight }: { insight: Insight }) {
+  if (!insight.event_taxonomy_key) return null;
+  return (
+    <Tag title="What kind of event this is, across every industry">
+      {insight.event_taxonomy_label ?? insight.event_taxonomy_key.replace(/_/g, " ")}
+    </Tag>
+  );
+}
+
+/**
  * Marks anything that is not a real collection result.
  *
  * Nothing in this product fabricates intelligence, but the schema allows
@@ -274,6 +292,7 @@ export function InsightCard({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <CategoryBadge category={insight.category} />
         <ImpactBadge level={insight.impact_level} />
+        <EventBadge insight={insight} />
         <OriginBadge origin={insight.origin} />
         <span
           className="ml-auto shrink-0 text-[11px]"

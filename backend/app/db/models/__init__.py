@@ -39,6 +39,8 @@ from app.db.models.enums import (
     SourceKind,
     SubscriptionStatus,
     UploadStatus,
+    WatchKind,
+    WatchOrigin,
 )
 from app.db.models.event import (
     BusinessEventMatch,
@@ -51,6 +53,7 @@ from app.db.models.financial import (
     FinancialRecord,
     FinancialUpload,
 )
+from app.db.models.impact import EventImpact, ForecastCheck, SupplyLink
 from app.db.models.intelligence import (
     Alert,
     AlertPreference,
@@ -74,12 +77,15 @@ from app.db.models.social import (
 )
 from app.db.models.source import Article, FetchLog, Source
 from app.db.models.user import AuditLog, RefreshToken, User
+from app.db.models.watch import AlertDelivery, AlertRule, WatchTopic
 
 __all__ = [
     "AIToolCall",
     "Alert",
     "AlertChannel",
+    "AlertDelivery",
     "AlertPreference",
+    "AlertRule",
     "AlertStatus",
     "Article",
     "AuditAction",
@@ -101,12 +107,14 @@ __all__ = [
     "Event",
     "EventCategory",
     "EventDirection",
+    "EventImpact",
     "EventInput",
     "FetchLog",
     "FinancialColumnMap",
     "FinancialRecord",
     "FinancialUpload",
     "FindingStance",
+    "ForecastCheck",
     "ImpactLevel",
     "IndicatorKind",
     "IndicatorValue",
@@ -146,7 +154,11 @@ __all__ = [
     "SourceKind",
     "Subscription",
     "SubscriptionStatus",
+    "SupplyLink",
     "UploadStatus",
     "UsageCounter",
     "User",
+    "WatchKind",
+    "WatchOrigin",
+    "WatchTopic",
 ]

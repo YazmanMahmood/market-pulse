@@ -31,6 +31,41 @@ class EventTypeOut(ApiModel):
     key: str
     label: str
     phrase_count: int
+    #: Which cross-industry business event this is an instance of, so a
+    #: client can offer the industry's own wording and still filter on the
+    #: axis that crosses industries.
+    taxonomy: str | None = None
+
+
+class BusinessEventGroupOut(ApiModel):
+    key: str
+    label: str
+    label_ur: str | None
+
+
+class BusinessEventTypeOut(ApiModel):
+    """One entry in the cross-industry business-event taxonomy.
+
+    The description is published, unlike the category keyword lists, because
+    it is what tells a reader *which* filter to pick, and it says what the
+    type excludes as well as what it covers. The phrases stay behind a count
+    for the same reason they do everywhere else.
+    """
+
+    key: str
+    label: str
+    label_ur: str | None
+    group: str
+    polarity: str
+    insight_category: str
+    description: str
+    phrase_count: int
+
+
+class EventTaxonomyOut(ApiModel):
+    version: int
+    groups: list[BusinessEventGroupOut]
+    types: list[BusinessEventTypeOut]
 
 
 class CategoryOut(ApiModel):
@@ -69,3 +104,4 @@ class CatalogOut(ApiModel):
     version: str
     categories: list[CategoryOut]
     regions: RegionsOut
+    event_taxonomy: EventTaxonomyOut
